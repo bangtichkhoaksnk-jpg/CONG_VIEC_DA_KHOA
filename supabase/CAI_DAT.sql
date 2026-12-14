@@ -1,7 +1,20 @@
 begin;
+-- Chỉ dùng cho dự án Đa khoa đã kiểm tra trước khi cài mới.
+-- Nếu đã có đối tượng nghiệp vụ, dừng toàn bộ giao dịch để bảo toàn dữ liệu.
 do $$ begin
- if to_regclass('public.cx_people') is not null or to_regclass('public.ksnk_legacy_rows') is not null then
-  raise exception 'Cơ sở dữ liệu đã có hệ thống KSNK. Tập lệnh này chỉ dùng để cài mới.';
+ if exists (
+  select 1 from pg_catalog.pg_class c
+  join pg_catalog.pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relname ~ '^(ksnk|cx|nk)_'
+ ) or exists (
+  select 1 from pg_catalog.pg_proc p
+  join pg_catalog.pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname ~ '^(ksnk|cx|nk)_'
+ ) then
+  raise exception 'Cơ sở dữ liệu đã có hệ thống KSNK hoặc đã cài một phần. Hãy kiểm tra trước khi nâng cấp.';
+ end if;
+ if exists (select 1 from storage.buckets where id in ('documents','connect-files')) then
+  raise exception 'Kho tệp đã tồn tại. Hãy kiểm tra kho hiện có trước khi cài mới.';
  end if;
 end $$;
 
@@ -79,7 +92,7 @@ alter table public.ksnk_settings enable row level security;
 alter table public.ksnk_evidence enable row level security;
 
 insert into public.ksnk_settings(id,hospital_name)
-values(1,'BỆNH VIỆN 115')
+values(1,'BỆNH VIỆN ĐA KHOA 115 NGHỆ AN')
 on conflict (id) do nothing;
 
 insert into storage.buckets(id,name,public)
@@ -274,7 +287,7 @@ create or replace function cx_source_unit(d jsonb) returns text language sql imm
  when 'company' then 'company' when 'tổng công ty' then 'company'
  when 'công ty cổ phần bệnh viện 115 nghệ an' then 'company' end
 $$;
-create or replace view cx_staff_catalog as
+create or replace view cx_staff_catalog with (security_invoker=true) as
  select id as source_id,row_no,cx_source_unit(data) as unit,cx_key(data->>'Mã NV') as code,
  trim(coalesce(nullif(data->>'Họ và tên',''),data->>'Họ tên','')) as name,
  coalesce(data->>'Bộ phận','') as department,
@@ -1337,19 +1350,19 @@ grant execute on function public.nk_matrix_marks(uuid,boolean,integer,integer) t
 create or replace function public.nk_hr_lock_resigned_account()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
-declare staff_code text;
+declare v_staff_code text;
 begin
   if new.sheet_name <> 'DM_NHANVIEN' then return new; end if;
   if lower(trim(coalesce(new.data->>'Trạng thái',''))) <> lower('Đã nghỉ việc') then return new; end if;
-  staff_code := nullif(trim(coalesce(new.data->>'Mã NV','')), '');
-  if staff_code is null then return new; end if;
+  v_staff_code := nullif(trim(coalesce(new.data->>'Mã NV','')), '');
+  if v_staff_code is null then return new; end if;
   update public.cx_people
      set active=false,version=gen_random_uuid()
-   where unit='general' and staff_code is not null
-     and lower(trim(cx_people.staff_code))=lower(staff_code) and active=true;
+   where unit='general' and cx_people.staff_code is not null
+     and lower(trim(cx_people.staff_code))=lower(v_staff_code) and active=true;
   return new;
 end;
 $$;
@@ -2873,7 +2886,16 @@ end $function$;
 REVOKE EXECUTE ON FUNCTION public.nk_create_work(text,jsonb,uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.nk_create_work(text,jsonb,uuid) TO service_role;
 
+-- Chỉ máy chủ của ứng dụng được gọi các hàm nội bộ.
+revoke execute on function public.nk_hr_lock_resigned_account(),
+ public.nk_task_completion_on_write(), public.nk_task_effective_completion(jsonb),
+ public.nk_sync_work_observers(), public.nk_lock_approved_work()
+ from public, anon, authenticated;
+grant execute on function public.nk_hr_lock_resigned_account(),
+ public.nk_task_completion_on_write(), public.nk_task_effective_completion(jsonb),
+ public.nk_sync_work_observers(), public.nk_lock_approved_work()
+ to service_role;
 
-
-
+-- PostgREST nhận thông báo sau khi giao dịch cài đặt thành công.
+notify pgrst, 'reload schema';
 commit;
