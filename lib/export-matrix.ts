@@ -1,10 +1,11 @@
+import {design,coverSlide,sectionSlide,tablePages} from './slide-design'
 import {colors,levels} from './matrix'
 export type ExportTable={
  title:string;period:string;department:string;columns:string[];rows:(number|string|null)[][]
  palette?:string[];labels?:string[];accent?:string;kind?:string;slogan?:string;unit?:string;chartImage?:string;chartCaption?:string;chart?:{labels:string[];pass:(number|null)[];fail:(number|null)[];errors:number[];passed:number[]}
 }
 export async function excel(data:ExportTable){
- const {Workbook}=await import('exceljs')
+ const {Workbook}=(await import('exceljs')).default
  const book=new Workbook()
  if(data.chartImage){
   const visual=book.addWorksheet('Biểu đồ')
@@ -43,19 +44,17 @@ export async function excel(data:ExportTable){
 }
 export async function powerpoint(data:ExportTable){
  const {default:Pptx}=await import('pptxgenjs')
- const deck=new Pptx();deck.layout='LAYOUT_WIDE';deck.title=data.title
- const accent=(data.accent||'#17416F').slice(1),cover=deck.addSlide()
- cover.addText(data.unit||'Bệnh viện Đa khoa 115 Nghệ An · Khoa KSNK',{x:.6,y:.55,w:12,h:.65,fontSize:18,color:accent})
- cover.addText(data.title,{x:.6,y:1.4,w:12,h:1.8,fontSize:32,color:accent,fit:'shrink'})
- cover.addText([data.department,data.period,data.slogan].filter(Boolean).join('\n'),{x:.6,y:3.5,w:12,h:2,fontSize:20,fit:'shrink'})
+ const deck=new Pptx();design(deck,'lagoon');deck.title=data.title
+ let page=1
+ const next=()=>++page
+ coverSlide(deck,data.department,data.period,data.title,data.slogan,data.accent?.replace('#',''),data.unit)
  const c=data.chart
  if(c&&data.kind!=='table'&&data.kind!=='heat'){
   const size=12
   for(let i=0;i<c.labels.length;i+=size){
-   const slide=deck.addSlide()
-   slide.addText(data.title,{x:.5,y:.25,w:12,h:.65,fontSize:20,color:accent,fit:'shrink'})
+   const slide=sectionSlide(deck,data.title,data.department,data.period,next())
    const labels=c.labels.slice(i,i+size),kind=data.kind
-   const opts={x:.65,y:1.1,w:12,h:5.7,showLegend:true,showTitle:false,chartColors:['197446','C64235'],catAxisLabelFontSize:10,valAxisLabelFontSize:11}
+   const opts={x:.65,y:2.23,w:12,h:4.62,showLegend:true,showTitle:false,chartColors:['0C9785','D44A4B'],catAxisLabelFontSize:10,valAxisLabelFontSize:11}
    if(kind==='donut'){
     slide.addChart(deck.ChartType.doughnut,[{name:'Lượt chấm',labels:['Đạt','Không đạt và Kém'],values:[c.passed.reduce((a,b)=>a+b,0),c.errors.reduce((a,b)=>a+b,0)]}],opts)
     break
@@ -71,10 +70,8 @@ export async function powerpoint(data:ExportTable){
    }
   }
  }
- const slide=deck.addSlide()
- slide.addTable([data.columns,...data.rows].map((row,i)=>row.map((v,j)=>{
-  const warning=data.columns[j]==='Cảnh báo'?(data.palette||colors)[(data.labels||levels).indexOf(String(v))]:undefined
-  return {text:typeof v==='number'&&data.columns[j].endsWith('(%)')?v.toLocaleString('vi-VN',{maximumFractionDigits:1})+'%':String(v??'—'),options:{bold:!i,color:!i?'FFFFFF':warning?.slice(1)||'17375F',...(!i?{fill:{color:accent}}:{})}}
- })),{x:.35,y:.55,w:12.6,h:6.3,fontSize:10,border:{pt:.5,color:'CBD5E1'},margin:.05,autoPage:true,autoPageRepeatHeader:true,autoPageHeaderRows:1,newSlideStartY:.55})
+ const emphasis=Object.fromEntries((data.labels||levels).map((name,i)=>[name,(data.palette||colors)[i]?.slice(1)]))
+ const rows=data.rows.map(row=>row.map((v,j)=>typeof v==='number'&&data.columns[j].endsWith('(%)')?v.toLocaleString('vi-VN',{maximumFractionDigits:1})+'%':String(v??'—')))
+ tablePages(deck,data.title,data.department,data.period,data.columns,rows,next,rows.length,emphasis)
  return deck.write({outputType:'arraybuffer'}) as Promise<ArrayBuffer>
 }

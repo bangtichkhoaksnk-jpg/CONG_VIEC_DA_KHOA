@@ -47,7 +47,7 @@
 .nk-new-messages{border-left:5px solid #c63758}.nk-new-messages button{display:grid;gap:5px;text-align:left;width:100%;margin:6px 0;padding:12px;border:1px solid #cfdfec;background:#f2f8fa;border-radius:9px;color:#153757}.nk-new-messages small{color:#476377}.nk-mention,.nk-unread{display:inline-block;width:fit-content;border-radius:6px;padding:4px 7px}.nk-mention{color:#825300;background:#fff1cc}.nk-unread{color:#992744;background:#ffedf1}
 
 .work-task-area,.work-task-list{min-width:0}
-.work-task-area[data-selected=true]{display:grid;grid-template-columns:minmax(0,3fr) minmax(320px,2fr);gap:12px;align-items:start}
+.work-task-area[data-selected=true]{display:grid;grid-template-columns:minmax(0,3fr) minmax(320px,2fr);gap:12px;align-items:flex-start}
 .work-task-chat{position:sticky;top:8px;border:1px solid #c5d6e9;border-radius:12px;overflow:hidden;background:white}
 .work-task-chat header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;color:#18395a}
 .work-task-chat h3{margin:2px 0;overflow-wrap:anywhere}
@@ -104,7 +104,7 @@
 .work-detail-fields .task-approval-evaluation-head>*,
 .work-detail-fields .task-approval-record-evidence>*{min-width:0;overflow-wrap:anywhere}
 .work-detail-fields .task-approval-record-head,
-.work-detail-fields .task-approval-evaluation-head{display:flex;flex-wrap:wrap;gap:8px;align-items:start;justify-content:space-between}
+.work-detail-fields .task-approval-evaluation-head{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;justify-content:space-between}
 .work-detail-fields .task-approval-record-evidence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .work-detail-fields .approval-steps ol{max-width:100%;padding-left:1.4rem;overflow-wrap:anywhere}
 .work-detail-fields .task-approval-record p,

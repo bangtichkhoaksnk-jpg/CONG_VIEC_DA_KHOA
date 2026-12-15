@@ -1,9 +1,11 @@
-import './globals.css';
-import './report-responsive.css';
-import './task.css';
-import './login.css';
-import type { Metadata, Viewport } from 'next';
-// Desktop layout on touch devices: browser fits the wide layout and permits native pinch zoom.
-export const viewport: Viewport={width:1280,initialScale:undefined,userScalable:true};
-export const metadata: Metadata={title:'QL KSNK Đa khoa',description:'Quản lý KSNK Đa khoa'};
+import '@fontsource-variable/inter'
+import './globals.css'
+import './report-responsive.css'
+import './task.css'
+import './workspace.css'
+import './reports.css'
+import type { Metadata, Viewport } from 'next'
+
+export const viewport: Viewport={width:'device-width',initialScale:1,userScalable:true,themeColor:'#087c78'}
+export const metadata: Metadata={title:'KSNK 115 · Bệnh viện Đa khoa 115 Nghệ An',description:'Điều hành công việc và báo cáo Kiểm soát nhiễm khuẩn'}
 export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="vi"><body>{children}</body></html>}

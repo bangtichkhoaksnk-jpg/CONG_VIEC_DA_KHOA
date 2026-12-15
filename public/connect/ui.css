@@ -97,3 +97,67 @@ body>header strong,body>header #identity{color:#fff}
 
 /* CONNECT conversation workspace */
 .connect-chat-workspace body{background:#f3f6fa}.connect-chat-workspace main{padding:16px;max-width:none}.connect-chat-workspace #app>.bar{background:#173c65;color:white;border-radius:12px;padding:14px;gap:8px;flex-wrap:wrap}.connect-chat-workspace #heading{color:white;margin:0}.connect-search{background:white;padding:12px;border:1px solid #d3e1ef;border-radius:12px;margin:12px 0}.connect-search label{margin:0}.connect-search #chatFilters{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.connect-search button.active{background:#174ea6;color:white}.connect-chat-workspace #rows{padding:4px;max-height:65dvh;overflow:auto}.connect-conversation{display:flex;align-items:center;gap:4px;border-bottom:1px solid #e6edf4;padding:7px}.connect-open{display:flex;align-items:center;text-align:left;flex:1;min-width:0;gap:9px;background:transparent;border:0;padding:5px}.connect-avatar{flex-shrink:0;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#dceafb;color:#174ea6;font-weight:700}.connect-conversation-copy{min-width:0;display:grid;gap:3px}.connect-conversation-copy strong,.connect-conversation-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.connect-row-actions{display:flex;gap:4px;flex-shrink:0}.connect-row-actions button{font-size:12px;padding:5px}.connect-danger{color:#a61d24!important;border-color:#e8a4a9!important;background:#fff7f7!important}.connect-chat-workspace dialog.connect-side[open]{position:relative;inset:auto;margin:0;width:100%;height:calc(100dvh - 24px);max-width:none;max-height:none;border-radius:12px;padding:10px;overflow:auto}.connect-side .phoneTabs,.connect-side .details.pane{display:none!important}.connect-side .split{display:block!important;min-height:0!important}.connect-side #dialogBody{height:100%;display:flex;flex-direction:column}.connect-side .split{flex:1;min-height:0}.connect-side .discussion{height:100%;display:flex;flex-direction:column;min-height:0}.connect-side .stream{flex:1;min-height:140px;overflow-y:auto;max-height:none}.connect-side .modalbar{flex-wrap:wrap;gap:6px}.connect-side .modalbar h2{font-size:18px}@media(min-width:850px){.connect-chat-workspace body:has(dialog.connect-side[open]){display:grid;grid-template-columns:minmax(300px,38%) minmax(0,1fr);gap:10px;align-items:start;padding:10px}.connect-chat-workspace body:has(dialog.connect-side[open]) main{min-width:0;width:100%;padding:0}.connect-chat-workspace body:has(dialog.connect-side[open]) #app>.bar{align-items:flex-start}.connect-chat-workspace body:has(dialog.connect-side[open]) #rows{max-height:70dvh}}@media(max-width:849px){.connect-chat-workspace dialog.connect-side[open]{position:fixed;inset:0;z-index:100;width:100%;height:100dvh;border-radius:0}.connect-row-actions{flex-direction:column}}
+
+/* Shared palette for login, the standalone CONNECT workspace and its embedded windows */
+:root{--ink:#142b46;--sub:#60738a;--line:#dae4ec;--sea:#087c78;--paper:#f4f7fa}
+body{background:var(--paper);color:var(--ink);font-family:'Segoe UI',Arial,sans-serif;font-size:15px}
+body>header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+body>header .logo{background:var(--sea);border:0;color:white}
+body:has(.signin)>header{display:none}
+body:has(.signin){background:radial-gradient(ellipse at 15% 90%,#d4f1ed,transparent 50%),#f3f7fa}
+#app:has(.signin){min-height:100dvh;display:grid;place-items:center;padding:clamp(18px,4vw,64px);width:100%;max-width:none}
+.signin{display:grid;grid-template-columns:1fr 1fr;width:min(100%,1080px);min-height:min(638px,90vh);overflow:hidden;box-shadow:0 24px 74px #1334501c,0 2px 10px #1334500a;border-radius:26px;background:white}
+.signin-art{background:linear-gradient(143deg,#0d304c 0%,#0b545e 55%,#087d76 100%);position:relative;isolation:isolate;overflow:hidden;padding:clamp(36px,4vw,68px);color:white;display:flex;flex-direction:column}
+.signin-art:before,.signin-art:after{content:'';position:absolute;z-index:-1;width:90%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 44px #83dacf0b,0 0 0 94px #83dacf09,0 0 0 156px #83dacf0b,0 0 0 226px #83dacf0b;border:1px solid #95e6d913}
+.signin-art:before{right:-57%;top:-31%}
+.signin-art:after{left:-22%;bottom:-52%;background:#3acdbc18}
+.signin-wordmark{display:flex;align-items:center;gap:11px;font-size:25px;font-weight:750;letter-spacing:-1px;color:#fff}
+.signin-wordmark b{color:#87f1df}
+.signin-title{margin-top:clamp(88px,14vh,130px)}
+.signin-title small{font-size:12px;letter-spacing:1.5px;color:#a9ece2;font-weight:650}
+.signin-title h2{color:white;font-size:clamp(37px,4.25vw,58px);letter-spacing:-2.1px;line-height:1.12;margin:14px 0 0;font-weight:650}
+.signin .pulse{width:100%;position:absolute;bottom:5%;left:0;z-index:-1}
+.signin .card.login{margin:auto;padding:42px clamp(32px,5.3vw,78px);max-width:none;border:0;background:white;width:100%;box-shadow:none}
+.login-kicker{text-transform:uppercase;font-weight:700;color:#087b77;font-size:11px;letter-spacing:1.8px;margin-bottom:10px}
+.signin .card.login h1{font-size:34px;letter-spacing:-1px;color:var(--ink);margin:0 0 7px}
+.signin .login p{font-size:14px;color:#64768a;margin-bottom:29px}
+.signin .login label{color:#284058;font-size:13px;font-weight:600;margin:16px 0 6px;gap:7px}
+.signin .login :is(input,select){border:1px solid #d3dfe8;min-height:46px;border-radius:9px;color:#183550;box-shadow:0 1px 3px #102d4405;font-size:15px;font-weight:400;background:white;width:100%;margin:0;padding:10px 12px}
+.signin .login input::placeholder{color:#8392a5}
+.signin .login .password-wrap{position:relative}
+.signin .login .password-wrap input{padding-right:50px}
+#toggle-code{position:absolute;right:3px;top:3px;background:transparent;border:0;height:40px;width:40px;color:var(--sub);display:grid;place-items:center;padding:0}
+#toggle-code[aria-pressed=false] .eye-slash{display:none}
+.signin .login #loginError{color:#bb3445;line-height:1.45;font-size:13px;margin:12px 0 0}
+.signin .login #loginError:empty{display:none}
+.signin .login .primary{min-height:48px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--sea);font-weight:650;font-size:15px;border:0;border-radius:9px;margin:22px 0 16px;color:white;box-shadow:0 4px 9px #087c781b}
+.signin .login .primary:hover{background:#076b68}
+.signin .login>small{display:block;text-align:center;font-size:12.5px;color:#66798c}
+:focus-visible{outline:3px solid #48b7b3;outline-offset:2px}
+body :is(.card,.hero,.list,.connect-search,dialog,.picker,.admin-group,.discussion){border-color:var(--line);border-radius:14px;box-shadow:0 1px 4px #18344906}
+body dialog[open]{box-shadow:0 20px 64px #0d293625}
+body dialog::backdrop{background:#0f28477a;backdrop-filter:blur(3px)}
+body .hero{background:#e7f5f4;color:#145c5a;padding:24px}
+body :is(button,.btn,select,input,textarea){border-radius:8px;border-color:#d5e0ea;font-family:inherit;font-size:14px}
+body :is(button,.btn){font-weight:600;color:#25445f}
+body :is(.primary,.tabs .active,.connect-search button.active,.btn.primary){background:var(--sea);border-color:var(--sea);color:white}
+body .connect-avatar{background:#e1f5f1;color:#08726a}
+body .connect-conversation{padding:12px}
+body .connect-conversation:hover{background:#f4faf9}
+body .connect-search{padding:16px}
+body .stream{background:#f3f8fa;border-color:var(--line)}
+body .modalbar{padding-bottom:13px;color:var(--ink)}
+body .modalbar h2{font-size:19px;color:var(--ink)}
+@media(max-width:790px){
+ #app:has(.signin){padding:16px}
+ .signin{grid-template-columns:minmax(0,1fr);width:min(100%,480px);border-radius:20px;min-height:0}
+ .signin-art{padding:21px 24px;gap:9px}
+ .signin-title{margin:0}.signin-title h2{display:none}.signin-title small{font-size:10px;letter-spacing:1.2px}
+ .signin-wordmark{font-size:22px}.signin-wordmark svg{width:32px;height:33px}
+ .signin .pulse{width:42%;left:auto;right:0;top:0;bottom:auto}
+ .signin .card.login{padding:28px 24px}
+ .signin .login-kicker{display:none}.signin .card.login h1{font-size:27px}
+ .signin .login p{margin-bottom:20px}.signin .login :is(input,select){font-size:16px}
+ .signin .login>small{font-size:12px}
+ body .connect-conversation{padding:7px}
+}

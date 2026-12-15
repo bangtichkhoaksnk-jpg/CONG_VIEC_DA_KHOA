@@ -33,8 +33,43 @@ function login(){
  if(window.parent!==window){window.top.location.replace('/');return;}
  document.querySelector('nk-work-alerts')?.remove();
  close();$('#dock').hidden=true;$('#identity').textContent='Điều hành KSNK';
- $('#app').innerHTML='<form id="login" class="card login"><p>Không gian làm việc nội bộ</p><h1>Đăng nhập nhân viên</h1><p>Sử dụng tài khoản do quản trị viên cấp.</p><label>Đơn vị đăng nhập<select name="unit">'+options(units,'general')+'</select></label><label>Tên đăng nhập<input required name="username" autocomplete="username"></label><label>Mã đăng nhập<input required type="password" name="password" autocomplete="current-password"></label><p class="error" id="loginError"></p><button class="primary">Đăng nhập</button><small>Mất mã? Liên hệ quản trị viên để được cấp lại.</small></form>';
- $('#login').onsubmit=e=>{e.preventDefault();const form=e.currentTarget;run(async()=>{try{const data=Object.fromEntries(new FormData(form));await request('/api/auth',data);localStorage.cxUnit=data.unit;await start()}catch(err){$('#loginError').textContent=err.message}},form.querySelector('button'))};
+ $('#app').innerHTML=`
+  <section class="signin">
+   <div class="signin-art">
+    <div class="signin-wordmark">
+     <svg width="42" height="46" viewBox="0 0 32 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M16 2C11 6 6 7 3 7v10c0 8 6 13 13 17 7-4 13-9 13-17V7c-4 0-9-1-13-5zM11 17h10m-5-5v10"/>
+     </svg>
+     <span>KSNK <b>115</b></span>
+    </div>
+    <div class="signin-title"><small>BỆNH VIỆN ĐA KHOA 115 NGHỆ AN</small><h2>Kiểm soát<br>nhiễm khuẩn</h2></div>
+    <svg class="pulse" viewBox="0 0 600 235" fill="none" aria-hidden="true">
+     <defs><linearGradient id="wave"><stop stop-color="#6EE7DC" stop-opacity=".15"/><stop offset=".6" stop-color="#A9FFF0"/><stop offset="1" stop-color="#89ede0" stop-opacity=".2"/></linearGradient></defs>
+     <path d="M-20 153H121Q134 153 141 145L165 113L191 180L221 36L255 205L284 116L305 153H440Q452 153 459 146L477 125L492 170L507 88L527 188L549 139L561 153H620" stroke="url(#wave)" stroke-width="3.2" stroke-linejoin="round"/>
+     <circle cx="341" cy="153" r="19" fill="#61EFDD" opacity=".16"/><circle cx="341" cy="153" r="6" fill="#99FFF0"/>
+    </svg>
+   </div>
+   <form id="login" class="card login">
+    <div class="login-kicker">Cổng nội bộ</div>
+    <h1>Đăng nhập</h1><p>Sử dụng tài khoản nhân viên của bệnh viện.</p>
+    <label>Đơn vị<select name="unit">${options(units,'general')}</select></label>
+    <label>Tên đăng nhập<input required name="username" autocomplete="username" placeholder="Nhập tên đăng nhập" autocapitalize="none" spellcheck="false"></label>
+    <label for="login-code">Mã đăng nhập</label>
+    <div class="password-wrap"><input id="login-code" required type="password" name="password" autocomplete="current-password" placeholder="Nhập mã đăng nhập">
+     <button type="button" id="toggle-code" aria-label="Hiện mã đăng nhập" aria-pressed="false"><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3L21 21"/></svg></button>
+    </div>
+    <p class="error" role="alert" id="loginError"></p>
+    <button type="submit" class="primary">Đăng nhập <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    <small>Quên mã? Liên hệ quản trị viên để được cấp lại.</small>
+   </form>
+  </section>`;
+ $('#toggle-code').onclick=e=>{
+  const field=$('#login-code'),visible=field.type==='password'
+  field.type=visible?'text':'password'
+  e.currentTarget.setAttribute('aria-pressed',String(visible))
+  e.currentTarget.setAttribute('aria-label',(visible?'Ẩn':'Hiện')+' mã đăng nhập')
+ };
+ $('#login').onsubmit=e=>{e.preventDefault();const form=e.currentTarget;run(async()=>{try{const data=Object.fromEntries(new FormData(form));await request('/api/auth',data);localStorage.cxUnit=data.unit;await start()}catch(err){$('#loginError').textContent=err.message}},form.querySelector('button.primary'))};
 }
 async function start(){
  const r=await api('me');state.me=r.me;state.people=r.people;state.reviewSettingsReady=!!r.reviewSettingsReady;state.scope='general';state.offset=0;const target=location.hash.slice(1);
