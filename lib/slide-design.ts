@@ -14,7 +14,7 @@ const styles=new WeakMap<Deck,typeof themes[ThemeKey]>()
 const ink='19334C',muted='506880'
 export function design(deck:Deck,key:ThemeKey){
  deck.layout='LAYOUT_WIDE'
- deck.author='Khoa Kiểm soát nhiễm khuẩn · Bệnh viện Đa khoa 115 Nghệ An'
+ deck.author='Khoa Kiểm soát nhiễm khuẩn · Bệnh viện Ngoại khoa 115 Nghệ An'
  deck.theme={headFontFace:'Arial',bodyFontFace:'Arial'}
  styles.set(deck,themes[key]||themes.lagoon)
 }
@@ -37,7 +37,7 @@ export function coverSlide(deck:Deck,scope:string,period:string,title='Báo cáo
  block(deck,s,10.05,3.53,1.72,.48,'FFFFFF')
  block(deck,s,11.78,1.84,.6,.6,p.pop,true)
  block(deck,s,.72,.7,.12,.29,accent&&/^[0-9a-f]{6}$/i.test(accent)?accent:p.glow)
- label(s,unit||'BỆNH VIỆN ĐA KHOA 115 NGHỆ AN',1,.67,7.1,.35,14,'FFFFFF',true)
+ label(s,unit||'BỆNH VIỆN NGOẠI KHOA 115 NGHỆ AN',1,.67,7.1,.35,14,'FFFFFF',true)
  label(s,'KHOA KIỂM SOÁT NHIỄM KHUẨN',.73,2.03,7.2,.33,14,p.glow,true)
  label(s,title,.69,2.56,7.25,1.52,40,'FFFFFF',true)
  label(s,scope,.73,4.24,7.16,.8,21,'FFFFFF')
@@ -57,7 +57,7 @@ export function sectionSlide(deck:Deck,title:string,scope:string,period:string,p
  label(s,title,.65,.86,12.02,.92,25,p.base,true)
  block(deck,s,.68,1.93,1.04,.056,tint)
  block(deck,s,1.72,1.93,10.93,.022,'E0E8F0')
- label(s,'Bệnh viện Đa khoa 115 Nghệ An',.68,7.04,9.8,.25,10,muted)
+ label(s,'Bệnh viện Ngoại khoa 115 Nghệ An',.68,7.04,9.8,.25,10,muted)
  label(s,String(page).padStart(2,'0'),11.65,7,1,.29,12,tint,true,'right')
  return s
 }

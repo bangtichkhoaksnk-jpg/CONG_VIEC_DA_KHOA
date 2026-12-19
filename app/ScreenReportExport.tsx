@@ -146,7 +146,7 @@ export default function ScreenReportExport({root,regions,scope,period,canExport,
    const {default:PptxGenJS}=await import('pptxgenjs')
    const pptx=new PptxGenJS()
    design(pptx,theme)
-   pptx.author='Khoa Kiểm soát nhiễm khuẩn – Bệnh viện Đa khoa 115 Nghệ An'
+   pptx.author='Khoa Kiểm soát nhiễm khuẩn – Bệnh viện Ngoại khoa 115 Nghệ An'
    pptx.subject='Báo cáo theo các mục và bộ lọc đang hiển thị'
    pptx.title='Báo cáo giao ban KSNK – '+formatPeriod(period)
    let pages=0,omitted=0,chartCount=0,photoCount=0
@@ -154,6 +154,9 @@ export default function ScreenReportExport({root,regions,scope,period,canExport,
    const photoWarnings:string[]=[]
    const next=()=>++pages
    coverSlide(pptx,scope,period);next()
+   const agenda=sectionSlide(pptx,'Nội dung giao ban',scope,period,next())
+   const sections=regions.filter(r=>selectedIds.has(r.id))
+   sections.forEach((r,i)=>write(agenda,String(i+1).padStart(2,'0')+'   '+r.label,.8+Math.floor(i/7)*6,2.36+i%7*.59,5.7,.52,14,i%2?BLUE:INK,true))
    if(includeOverview&&selectedIds.has('overview')){
     summarySlide(pptx,scope,period,next(),briefingMetrics(summary))
     if(summary.taskTotal>0)chartCount++
@@ -215,7 +218,16 @@ export default function ScreenReportExport({root,regions,scope,period,canExport,
     fillEmpty(s,'Có '+omitted+' dòng hoặc ảnh ngoài giới hạn trình chiếu; xem đầy đủ trong hệ thống.',pptx)
    }
    if(photoWarnings.length){const s=sectionSlide(pptx,'MINH CHỨNG CHƯA TẢI ĐƯỢC',scope,period,next());write(s,'Có '+photoWarnings.length+' ảnh không thể đưa vào PowerPoint.',.8,2.45,11.7,.45,21,RED,true);photoWarnings.slice(0,5).forEach((warning,i)=>write(s,warning,.85,3.1+i*.58,11.5,.48,13,GREY));}
-   if(pages===1)throw Error('Chưa có số liệu phù hợp với các mục đã chọn.')
+   if(pages===2)throw Error('Chưa có số liệu phù hợp với các mục đã chọn.')
+   if(includeOverview&&selectedIds.has('overview')){
+    const conclusion=sectionSlide(pptx,'Nhận xét và kết luận',scope,period,next())
+    const overdue=Number(summary.overdue||0)
+    const notes=['Đã hoàn thành '+(summary.taskDone||0)+' / '+(summary.taskTotal||0)+' công việc trong phạm vi báo cáo.',
+      overdue?'Còn '+overdue+' việc quá hạn. Rà soát nguyên nhân và thống nhất hạn xử lý.':'Không ghi nhận công việc quá hạn trong dữ liệu đã chọn.',
+      'Giám sát ghi nhận '+(summary.checklistForms||0)+' phiếu và '+(summary.violationCount||0)+' vi phạm.',
+      'Giao ban tiếp theo · Đối chiếu kết quả khắc phục và minh chứng với từng tổ.']
+    notes.forEach((v,i)=>write(conclusion,v,.9,2.4+i,11.5,.85,18,i===1&&overdue?RED:INK,i===1))
+   }
    const fileName='Bao-cao-KSNK-'+fileSafe(period)+'-'+theme+'-'+mode+'.pptx'
    await pptx.writeFile({fileName})
    setNotice('Đã tạo '+pages+' slide, '+chartCount+' biểu đồ và '+photoCount+' ảnh minh chứng. '+

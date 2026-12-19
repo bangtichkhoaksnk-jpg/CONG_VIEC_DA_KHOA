@@ -54,7 +54,7 @@ export default function ReportPermissions(){
      <option value="none">Chưa cấp quyền bổ sung</option>
      <option value="self">Cá nhân theo mã nhân viên</option>
      <option value="team">Bộ phận phụ trách</option>
-     <option value="hospital">Bệnh viện Đa khoa</option>
+     <option value="hospital">Bệnh viện Ngoại khoa</option>
     </select>
    </label>
    <label><input type="checkbox" disabled={scope==='none'} checked={scope!=='none'&&exp} onChange={e=>setExp(e.target.checked)}/> Cho phép xuất Excel và PowerPoint trong phạm vi này</label>

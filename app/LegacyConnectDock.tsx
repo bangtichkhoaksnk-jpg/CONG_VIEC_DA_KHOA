@@ -7,7 +7,7 @@ type Approval={unread_total?:number;id:number;thread:string;kind:string;body:str
 type Alerts={task:number;reminder:number;items:Item[]}
 const labels:Record<string,string>={task:'Giao việc',reminder:'Nhắc việc',chat:'Tin nhắn riêng'}
 const RING_CHOICE_KEY='ksnk.notification.ring.enabled.v1'
-const RING_SEEN_KEY='ksnk.notification.ring.seen.v1'
+
 const RING_VOLUME_KEY='ksnk.notification.ring.volume.v1'
 const link=(kind:string,id='')=>'/da-khoa?work='+kind+(id?'&thread='+encodeURIComponent(id):'')
 async function load(body:object){
@@ -15,7 +15,8 @@ async function load(body:object){
  if(!r.ok)throw Error('Không tải được thông báo.')
  return r.json()
 }
-export default function Dock(){
+export default function Dock({who}:{who:string}){
+ const RING_SEEN_KEY='ksnk.notification.ring.seen.v2.'+who
  const [host,setHost]=useState<Element|null>(null),[open,setOpen]=useState(false),[offset,setOffset]=useState(0)
  const [events,setEvents]=useState<Approval[]>([])
  const [badges,setBadges]=useState<Record<string,number>>({}),[alerts,setAlerts]=useState<Alerts|null>(null),[error,setError]=useState(''),[sound,setSound]=useState(false),[volume,setVolume]=useState(80)
@@ -97,7 +98,7 @@ export default function Dock(){
    if(event.origin===location.origin&&['ksnk-work-read','ksnk-work-updated'].includes(event.data?.type))void refresh()
   }
   window.addEventListener('message',onMessage)
-  void refresh();const timer=setInterval(refresh,12000);window.addEventListener('focus',refresh);return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',refresh);window.removeEventListener('message',onMessage)}
+  void refresh();window.addEventListener('focus',refresh);window.addEventListener('ksnk-live',refresh);window.addEventListener('ksnk-chat',refresh);return()=>{active=false;window.removeEventListener('focus',refresh);window.removeEventListener('ksnk-live',refresh);window.removeEventListener('ksnk-chat',refresh);window.removeEventListener('message',onMessage)}
  },[open,offset])
  async function ack(id:number,handled:boolean){try{await load({action:'ackEvent',eventId:id,handled});setEvents(old=>handled?old.filter(e=>e.id!==id):old.map(e=>e.id===id?{...e,read_at:new Date().toISOString()}:e))}catch(e){setError(String(e))}}
  const unread=Object.values(badges).reduce((a,b)=>a+b,0)+Number(events[0]?.unread_total??events.filter(e=>!e.read_at).length)

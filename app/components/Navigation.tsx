@@ -39,7 +39,7 @@ export function Navigation({menu,active,open,toggle,onSelect,settings,connected,
  return <LazyMotion features={domAnimation}>
   <header className="app-header workspace-head">
     <Button ref={trigger} variant="ghost" size="icon" aria-controls="rail" aria-expanded={open} aria-label={open?'Thu gọn thanh menu':'Mở thanh menu'} onClick={()=>toggle(!open)}><PanelLeft size={20}/></Button>
-    <div className="head-brand"><strong>{settings.unitName==='BỆNH VIỆN ĐA KHOA 115 NGHỆ AN'?'Bệnh viện Đa khoa 115 Nghệ An':settings.unitName}</strong><span>{settings.softwareName==='HỆ THỐNG QUẢN LÝ KSNK'?'Khoa Kiểm soát nhiễm khuẩn':settings.softwareName}</span></div>
+    <div className="head-brand"><strong>{settings.unitName==='BỆNH VIỆN NGOẠI KHOA 115 NGHỆ AN'?'Bệnh viện Ngoại khoa 115 Nghệ An':settings.unitName}</strong><span>{settings.softwareName==='HỆ THỐNG QUẢN LÝ KSNK'?'Khoa Kiểm soát nhiễm khuẩn':settings.softwareName}</span></div>
     <a className="account" href="/da-khoa?work=account" aria-label={'Tài khoản của '+name} title={name+' · Tài khoản'}>
      <b>{name.trim().split(/\s+/).slice(-2).map(word=>word[0]).join('').toUpperCase()}</b><span>{name}</span>
     </a>
@@ -48,7 +48,7 @@ export function Navigation({menu,active,open,toggle,onSelect,settings,connected,
   <aside className="rail" id="rail" ref={panel} aria-label="Thanh menu chính" inert={!open}>
    <div className="rail-brand">
     {settings.logoUrl?<img src={settings.logoUrl} alt="Logo bệnh viện"/>:<i><ShieldPlus strokeWidth={2.2} size={25}/></i>}
-    <div>KSNK <strong>115</strong><small>ĐA KHOA NGHỆ AN</small></div>
+    <div>KSNK <strong>115</strong><small>NGOẠI KHOA NGHỆ AN</small></div>
     <Button className="rail-close" variant="ghost" size="icon" aria-label="Đóng menu" onClick={()=>toggle(false)}><X size={19}/></Button>
    </div>
    <nav aria-label="Nghiệp vụ"><p>Điều hành</p>
@@ -61,6 +61,8 @@ export function Navigation({menu,active,open,toggle,onSelect,settings,connected,
      </button>
     })}
     <p>Phối hợp</p>
+    <a href="/da-khoa?work=meeting"><CalendarDays size={19}/>Lịch họp</a>
+    <a href="/da-khoa?work=document"><NotebookPen size={19}/>Kho tài liệu</a>
     <a href="/da-khoa?work=chat"><MessageCircleMore size={19}/>Trao đổi</a>
     {admin&&<><a href="/da-khoa?work=admin"><UserRoundCog size={19}/>Quản trị nhân viên</a><a href="/da-khoa?work=permissions"><ShieldCheck size={19}/>Ma trận cấp quyền</a></>}
    </nav>

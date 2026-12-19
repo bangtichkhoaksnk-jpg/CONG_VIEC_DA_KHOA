@@ -10,9 +10,9 @@ class HospitalWorkAlerts extends HTMLElement {
    this.find('.close').onclick=()=>this.toggle(false);
    root.addEventListener('keydown',e=>{if(e.key==='Escape')this.toggle(false)});
   }
-  this.refresh();this.timer=setInterval(()=>{if(!document.hidden)this.refresh()},12000);
+  this.refresh();this.wake=()=>{if(!document.hidden)this.refresh()};window.addEventListener('focus',this.wake);
  }
- disconnectedCallback(){clearInterval(this.timer);this.version++;}
+ disconnectedCallback(){window.removeEventListener('focus',this.wake);this.version++;}
  toggle(open){
   this.find('section').hidden=!open;
   this.find('.launch').setAttribute('aria-expanded',String(open));

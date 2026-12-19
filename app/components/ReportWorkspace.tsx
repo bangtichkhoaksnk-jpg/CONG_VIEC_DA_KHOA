@@ -17,14 +17,14 @@ type FilterProps={
  personPicker:(value:string,department:string,change:(v:string)=>void)=>ReactNode
 }
 export const displayPeriod=(s:string)=>s.replace(/(\d{4})-(\d\d)-(\d\d)/g,'$3/$2/$1')
-const presets=['Tuần này','Tuần trước','Tháng này','Tháng trước']
+const presets=['Tuần này','Tuần trước','Tháng này','Tháng trước','Hôm nay','Quý này','Năm nay']
 function range(index:number){
  const now=new Date()
  const start=new Date(now.getFullYear(),now.getMonth(),now.getDate())
- if(index<2)start.setDate(start.getDate()-(start.getDay()+6)%7-index*7)
+ if(index===4){}else if(index>=5)start.setMonth(index===5?Math.floor(now.getMonth()/3)*3:0,1);else if(index<2)start.setDate(start.getDate()-(start.getDay()+6)%7-index*7)
  else start.setMonth(start.getMonth()-(index-2),1)
  const end=new Date(start)
- if(index<2)end.setDate(end.getDate()+6)
+ if(index===4){}else if(index>=5)end.setMonth(start.getMonth()+(index===5?3:12),0);else if(index<2)end.setDate(end.getDate()+6)
  else end.setMonth(end.getMonth()+1,0)
  const iso=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
  return {from:iso(start),to:iso(end)}

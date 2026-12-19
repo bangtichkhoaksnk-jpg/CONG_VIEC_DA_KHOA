@@ -12,7 +12,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint app lib",
     "test": "node tests/evidence-evaluation.cjs && node tests/team-plan-evidence.cjs && node tests/violation-evidence.cjs && node tests/report-matrix.cjs && node tests/report-chart-capture.cjs && node tests/report-evidence-export.cjs && node tests/report-permissions.mjs && node tests/work-approval.mjs && node tests/team-scope.mjs && node tests/feature-permissions.mjs && node tests/report-matrix-grants.mjs && node tests/role-default-permissions.mjs && node tests/report-delegation-grants.mjs && node tests/work-delegation-sql.mjs && node tests/da-khoa-install.mjs && node tests/report-design.cjs",
-    "prebuild": "node scripts/verify-production.mjs"
+    "prebuild": "node scripts/verify-production.mjs",
+    "start:monitored": "node -r ./scripts/cpu-watch.cjs ./node_modules/next/dist/bin/next start",
+    "test:preview": "node tests/preview-scope.mjs",
+    "test:load": "node tests/load-local.cjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.2",
@@ -24,6 +27,8 @@
     "chart.js": "^4.6.1",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
+    "docx": "^9.18.0",
+    "echarts": "^6.1.0",
     "exceljs": "^4.4.0",
     "framer-motion": "12.43.0",
     "lucide-react": "0.468.0",

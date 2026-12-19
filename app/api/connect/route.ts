@@ -34,6 +34,29 @@ async function dispatch(req:Request){
  const page=checked(await q)||[];result.push(...page);if(page.length<500)break;
  }return result;
  }
+ if(b.action==='resources'){
+  must(['meeting','document'].includes(b.kind)&&Number.isSafeInteger(b.offset)&&b.offset>=0&&b.offset<=100000)
+  return rpc('nk_resource_page',{who:a.id,category:b.kind,off_rows:b.offset})
+ }
+ if(b.action==='resourceCreate'){
+  const guests=ids(b.guests).filter(id=>id!==a.id),title=str(b.title,180),detail=str(b.detail,1800),kind=b.kind
+  must(!!title&&!!detail&&['meeting','document'].includes(kind))
+  if(guests.length){
+   const allowed=checked(await client.from('cx_people').select('id').eq('unit',unit).eq('active',true).eq('pending_login',false).in('id',guests))
+   must(allowed?.length===guests.length,'Kiểm tra người tham gia',403)
+  }
+  const starts=kind==='meeting'?new Date(str(b.starts,16)+':00+07:00'):new Date()
+  const ends=kind==='meeting'?new Date(str(b.ends,16)+':00+07:00'):null
+  if(ends)must(ends>starts)
+  else {must(URL.canParse(detail));const u=new URL(detail);must(u.protocol==='https:'&&!u.username&&!u.password)}
+  checked(await client.from('nk_resources').insert({title,detail,kind,starts,ends,guests,owner:a.id}))
+  return {ok:true}
+ }
+ if(b.action==='resourceDelete'){
+  must(uuid(b.id))
+  checked(await client.from('nk_resources').delete().eq('owner',a.id).eq('id',b.id).select('id').single())
+  return {ok:true}
+ }
  if(b.action==='me'){
  const directory=await people(a.admin);
  const reviewers=await client.from('cx_people').select('id').eq('unit',unit).eq('can_approve_work',true).eq('active',true);

@@ -6,7 +6,7 @@ export const runtime='nodejs';
 export const dynamic='force-dynamic';
 
 const SHEET='CAI_DAT_HE_THONG';
-const DEFAULT_UNIT_NAME='BỆNH VIỆN 115';
+const DEFAULT_UNIT_NAME='BỆNH VIỆN NGOẠI KHOA 115 NGHỆ AN';
 const DEFAULT_SOFTWARE_NAME='HỆ THỐNG QUẢN LÝ KSNK';
 type AnyRecord=Record<string,any>;
 
@@ -20,7 +20,7 @@ export async function GET(){
  if(!await hasSession())return NextResponse.json({ok:false,error:'Chưa đăng nhập'},{status:401});
  try{
   const row=await readSettings();const data=row?.data||{};
-  return NextResponse.json({ok:true,unitName:clean(data['Tên đơn vị'],'Tên đơn vị',DEFAULT_UNIT_NAME),softwareName:clean(data['Tên hệ thống phần mềm'],'Tên hệ thống phần mềm',DEFAULT_SOFTWARE_NAME),cssdReportUrl:cleanOptional(data['Đường link dữ liệu DỤNG CỤ']||data['BC_CSSD_SOURCE_URL']||data['Đường link báo cáo DỤNG CỤ'],'Đường link dữ liệu DỤNG CỤ'),cssdSourceSheet:cleanOptional(data['Tên sheet dữ liệu DỤNG CỤ']||data['BC_CSSD_SOURCE_SHEET']||'DỤNG CỤ BẬN','Tên sheet dữ liệu DỤNG CỤ',160)||'DỤNG CỤ BẬN',cssdTargetPerDay:text(data['Mục tiêu bộ dụng cụ/ngày']||data['BC_CSSD_TARGET_PER_DAY'])},{headers:{'Cache-Control':'private, no-store'}});
+  return NextResponse.json({ok:true,unitName:clean(data['Tên đơn vị'],'Tên đơn vị',DEFAULT_UNIT_NAME).replace(/^BỆNH VIỆN (?:ĐA KHOA )?115(?: NGHỆ AN)?$/iu,DEFAULT_UNIT_NAME),softwareName:clean(data['Tên hệ thống phần mềm'],'Tên hệ thống phần mềm',DEFAULT_SOFTWARE_NAME),cssdReportUrl:cleanOptional(data['Đường link dữ liệu DỤNG CỤ']||data['BC_CSSD_SOURCE_URL']||data['Đường link báo cáo DỤNG CỤ'],'Đường link dữ liệu DỤNG CỤ'),cssdSourceSheet:cleanOptional(data['Tên sheet dữ liệu DỤNG CỤ']||data['BC_CSSD_SOURCE_SHEET']||'DỤNG CỤ BẬN','Tên sheet dữ liệu DỤNG CỤ',160)||'DỤNG CỤ BẬN',cssdTargetPerDay:text(data['Mục tiêu bộ dụng cụ/ngày']||data['BC_CSSD_TARGET_PER_DAY'])},{headers:{'Cache-Control':'private, no-store'}});
  }catch(error){console.error('[general-settings:get]',error);return NextResponse.json({ok:false,error:'Không đọc được tên hiển thị hệ thống'},{status:503});}
 }
 

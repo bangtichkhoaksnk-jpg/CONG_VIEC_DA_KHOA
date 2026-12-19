@@ -127,8 +127,11 @@ function arrayParam(url:URL,name:string){const raw=url.searchParams.get(name);if
 function parseFilters(url:URL):Filters{return {from:text(url.searchParams.get('from')),to:text(url.searchParams.get('to')),department:text(url.searchParams.get('department')),person:text(url.searchParams.get('person')),manager:text(url.searchParams.get('manager')),title:text(url.searchParams.get('title')),priority:text(url.searchParams.get('priority')),workType:text(url.searchParams.get('workType')),status:text(url.searchParams.get('status')),approvalStatus:text(url.searchParams.get('approvalStatus')),alertLevel:text(url.searchParams.get('alertLevel')),readStatus:text(url.searchParams.get('readStatus')),assignees:arrayParam(url,'assignees'),statuses:arrayParam(url,'statuses'),formCode:text(url.searchParams.get('formCode')),type:text(url.searchParams.get('type')),reportSection:arrayParam(url,'reportSection')};}
 
 async function readSheet(sheet:string,hospitalOnly=false):Promise<LegacyRow[]>{
- const client=db();const rows:LegacyRow[]=[];let from=0;
- while(true){const {data,error}=await client.from('nk_legacy_rows').select('id,row_no,legacy_id,data').eq('sheet_name',sheet).order('row_no',{ascending:true}).range(from,from+PAGE-1);if(error)throw error;const part=(data||[]) as LegacyRow[];rows.push(...part.filter(row=>{const unit=norm(row.data?.unitId||row.data?.['Đơn vị']||row.data?.['Bệnh viện']);return !hospitalOnly||!unit||['general','da khoa','benh vien da khoa 115 nghe an'].includes(unit)}));if(part.length<PAGE)break;from+=PAGE;}
+ const client=db();const rows:LegacyRow[]=[];let after:number|undefined;
+ while(true){
+  let page=client.from('nk_legacy_rows').select('id,row_no,legacy_id,data').eq('sheet_name',sheet).order('row_no',{ascending:true}).limit(PAGE)
+  if(after!==undefined)page=page.gt('row_no',after)
+  const {data,error}=await page;if(error)throw error;const part=(data||[]) as LegacyRow[];rows.push(...part.filter(row=>{const unit=norm(row.data?.unitId||row.data?.['Đơn vị']||row.data?.['Bệnh viện']);return !hospitalOnly||!unit||['general','da khoa','benh vien da khoa 115 nghe an'].includes(unit)}));if(part.length<PAGE)break;after=part[part.length-1].row_no;}
  return rows;
 }
 async function readSheets(sheets:string[]):Promise<LegacyRow[]>{
@@ -270,10 +273,10 @@ function nextWeekRows(sources:AnyRecord[],to:string,department='',person=''){con
 function buildChecklistParity(f:Filters,staff:AnyRecord[],departments:string[]){return Promise.all([readSheet(S.checklists,true),readSheet(S.checklistForms,true),readSheet(S.checklistCriteria,true),readSheet(S.checklistDetails,true),readSheet(S.checklistConfig,true)]).then(([historyRows,formRows,criterionRows,detailRows,configRows])=>{const configs=configRows.map(checklistConfig).filter(Boolean) as AnyRecord[];const all=historyRows.map(x=>checklistParityRow(x,configs));const rows=all.filter(x=>inRange(x.date,f)&&(!f.department||same(x.department,f.department))&&(!f.person||same(x.person,f.person))&&(!f.formCode||same(x.formCode,f.formCode)));const forms=all;const masterForms=formRows.map(formMaster);const criteria=criterionRows.map(criterion);const formMap=all.map(x=>x as AnyRecord);const ambiguous=new Set(all.filter(x=>f.department&&!same(x.department,f.department)).map(x=>String(x.id)));const selected=new Set(rows.filter(x=>!ambiguous.has(String(x.id))).map(x=>String(x.id)));const details=detailRows.map(x=>checklistDetail(x,formMap)).filter(x=>selected.has(String(x.formId)));const summary={total:rows.length,applied:rows.reduce((n,x)=>n+num(x.applied),0),pass:rows.reduce((n,x)=>n+num(x.pass),0),fail:rows.reduce((n,x)=>n+num(x.fail),0),na:rows.reduce((n,x)=>n+num(x.na),0),averageRate:rows.length?Math.round(rows.reduce((n,x)=>n+num(x.rate),0)/rows.length*100)/100:0,averagePercentRate:rows.length?Math.round(rows.reduce((n,x)=>n+num(x.percentRate),0)/rows.length*100)/100:0};return {rows,total:rows.length,forms:masterForms,criteria,details,historyDetails:details,percentConfig:configs,scoring:configs,staff,departments,summary,options:{formCodes:masterForms.map(x=>x.code),results:['ĐẠT','KHÔNG ĐẠT','KHÔNG ÁP DỤNG'],statuses:['Hoạt động','Tạm ngưng']}};});}
 async function buildReportsParity(f:Filters,staff:AnyRecord[],departments:string[],map:Map<string,string>){const [taskRows,violationRows,checkRows,detailRows,formRows,criterionRows,configRows,weekRows,monthRows,issueRows,opinionRows,snapshotRows,ruleRows]=await Promise.all([readSheet(S.tasks,true),readSheet(S.violations,true),readSheet(S.checklists,true),readSheet(S.checklistDetails,true),readSheet(S.checklistForms,true),readSheet(S.checklistCriteria,true),readSheet(S.checklistConfig,true),readSheet(S.weekly,true),readSheet(S.monthly,true),readSheet(S.issues,true),readSheet(S.opinions,true),readSheet(S.reportSnapshots,true),readSheet(S.kpiRules,true)]);const scale=(await readSheet('CAI_DAT_MA_TRAN'))[0]?.data?.scale||matrixDefaults;const configs=configRows.map(checklistConfig).filter(Boolean) as AnyRecord[];const criteria=criterionRows.map(criterion);const tasks=taskFilter(taskRows.map(x=>task(x,map)),f);const violations=violationRows.map(violation).filter(x=>inRange(x.date,f)&&(!f.department||same(x.department,f.department))&&(!f.person||same(x.person,f.person)));const checks=checkRows.map(x=>checklistParityRow(x,configs)).filter(x=>inRange(x.date,f)&&(!f.department||same(x.department,f.department))&&(!f.person||same(x.person,f.person)));const formMap=new Map(checks.map(x=>[norm(x.id),x]));const selected=new Set(checks.map(x=>String(x.id)));const details=detailRows.map(x=>checklistDetail(x,formMap)).filter(x=>selected.has(String(x.formId)));const plans=[...weekRows.map(x=>plan(x,'TUẦN')),...monthRows.map(x=>plan(x,'THÁNG'))].filter(x=>overlap(x.fromDate,x.toDate,f)&&(!f.department||same(x.department,f.department))&&(!f.person||same(x.owner,f.person)));const issues=issueRows.map(x=>issue(x,map)).filter(x=>inRange(x.date,f)&&(!f.department||same(x.department,f.department))&&(!f.person||same(x.owner,f.person)));const deps=[...new Set([...departments,...tasks.map(x=>x.department),...violations.map(x=>x.department),...checks.map(x=>x.department),...plans.map(x=>x.department),...issues.map(x=>x.department)].filter(Boolean))].filter(x=>!f.department||same(x,f.department)).sort((a,b)=>a.localeCompare(b,'vi'));const rows=deps.map(department=>{const t=tasks.filter(x=>same(x.department,department));const v=violations.filter(x=>same(x.department,department));const c=checks.filter(x=>same(x.department,department));const p=plans.filter(x=>same(x.department,department));const i=issues.filter(x=>same(x.department,department));return {department,taskCount:t.length,completedTasks:t.filter(x=>done(x.status)).length,overdueTasks:t.filter(x=>reportTaskOverdue(x)).length,violationCount:v.length,violationPoints:v.reduce((n,x)=>n+Math.abs(num(x.points)),0),checklistCount:c.length,checklistApplied:c.reduce((n,x)=>n+num(x.applied),0),checklistPass:c.reduce((n,x)=>n+num(x.pass),0),checklistFails:c.reduce((n,x)=>n+num(x.fail),0),checklistNa:c.reduce((n,x)=>n+num(x.na),0),checklistRate:c.length?Math.round(c.reduce((n,x)=>n+num(x.rate),0)/c.length*100)/100:0,planCount:p.length,openPlans:p.filter(x=>!done(x.status)).length,issueCount:i.length};});const failDetails=details.filter(x=>['khong dat','kem'].includes(norm(x.result)));const errorStats=reportErrorStats(failDetails,scale);const suddenErrorStats=reportErrorStats(violations.map(x=>({detail:x.errorName,points:x.points,name:x.person,severity:x.level})),scale);const formGroups=[...new Map<string,string>(checks.filter(x=>Boolean(x.formCode)).map(x=>[String(x.formCode),String(x.formName||x.formCode)] as [string,string])).entries()].map(([formCode,formName])=>{const formChecks=checks.filter(x=>same(x.formCode,formCode));const ids=new Set(formChecks.map(x=>String(x.id)));const formDetails=details.filter(x=>ids.has(String(x.formId)));const evaluated=formDetails.filter(x=>['dat','khong dat','kem'].includes(norm(x.result)));const pass=evaluated.filter(x=>norm(x.result)==='dat').length;const errors=reportErrorStats(formDetails.filter(x=>['khong dat','kem'].includes(norm(x.result))),scale);const matrix=formMatrixParity(formChecks,formDetails,criteria);return {formCode,formName,formCount:formChecks.length,evaluated:evaluated.length,pass,fail:evaluated.length-pass,passRate:evaluated.length?Math.round(pass*1000/evaluated.length)/10:0,marks:formDetails.map(({row_no,formId,date,staffId,name,department,area,criterionId,group,content,result})=>({row_no,formId,date,staffId,name,department,area,criterionId,group,content,result})),rows:matrix.rows,summary:matrix.summary,staff:matrix.staff,errorStats:errors,errorDetails:reportErrorDetails(formDetails.filter(x=>['khong dat','kem'].includes(norm(x.result)))),conclusion:!evaluated.length?'Chưa có lượt đánh giá hợp lệ trong kỳ.':errors.length?`Phiếu ${formName}: tỷ lệ đạt ${evaluated.length?Math.round(pass*1000/evaluated.length)/10:0}%, cần theo dõi ${errors[0].errorName}.`:`Phiếu ${formName}: không ghi nhận lỗi không đạt trong kỳ.`};});const matrixStaff=reportStaffSummary(checks,details);const matrixRows=matrixStaff.map(x=>({...x,department:checks.find(y=>same(y.person,x.name))?.department||'',formCodes:[...new Set(checks.filter(y=>same(y.person,x.name)).map(y=>y.formCode).filter(Boolean))].join(', ')}));const scopedStaff=staff.filter(x=>(!f.department||same(x.department,f.department))&&(!f.person||norm(x.name).includes(norm(f.person))));const rules=rulesFrom(ruleRows.map(rowData));const kpiRows=computeKpi(scopedStaff,tasks,checks,violations,rules);const summary={weeklyTotal:plans.filter(x=>x.type==='TUẦN').length,weeklyDone:plans.filter(x=>x.type==='TUẦN'&&done(x.status)).length,monthlyTotal:plans.filter(x=>x.type==='THÁNG').length,monthlyDone:plans.filter(x=>x.type==='THÁNG'&&done(x.status)).length,taskTotal:tasks.length,taskDone:tasks.filter(x=>done(x.status)).length,overdue:tasks.filter(x=>reportTaskOverdue(x)).length,checklistForms:checks.length,checklistApplied:checks.reduce((n,x)=>n+num(x.applied),0),checklistPass:checks.reduce((n,x)=>n+num(x.pass),0),checklistFails:checks.reduce((n,x)=>n+num(x.fail),0),checklistNa:checks.reduce((n,x)=>n+num(x.na),0),checklistAvgRate:checks.length?Math.round(checks.reduce((n,x)=>n+num(x.rate),0)/checks.length*100)/100:0,uniqueErrors:errorStats.length,errorRecords:failDetails.length,warningErrors:errorStats.filter(x=>x.alert).length,violationCount:violations.length,violationPoints:violations.reduce((n,x)=>n+Math.abs(num(x.points)),0),issueCount:issues.length};const reportOpinions=opinionRows.map(opinion).filter(x=>(!f.department||same(x.department,f.department))&&(!f.person||same(x.person,f.person))&&(!f.from||!x.fromDate||x.fromDate===f.from)&&(!f.to||!x.toDate||x.toDate===f.to));const incidentIssues=issues.filter(x=>{const kind=norm(x.kind);return kind.includes('su co')||kind.includes('nhat ky')||norm(x.issue).includes('su co');});const otherIssues=issues.filter(x=>!incidentIssues.some(y=>y.row_no===x.row_no));const alias=f.department?(await readSheet(S.departments)).find(r=>same(r.data['Tên bộ phận'],f.department))?.data:null;const baseHero=reportHero(alias?.['Tên mẫu báo cáo gốc']||alias?.['Tên bộ phận trước']||f.department||'')||reportHero(f.department||'');const template=baseHero?(await readSheet('MAU_BAO_CAO_GIAO_BAN')).find(r=>r.legacy_id===baseHero.key)?.data?.template:null;const hero=baseHero?{...baseHero,focus:heroFocus[baseHero.key]||[],...(template&&validTemplate(template)?template:{})}:null;const routineAnalysis=errorStats.length?[`Tổng số lỗi thường quy: ${failDetails.length}.`,`Lỗi xuất hiện nhiều nhất: ${errorStats[0].errorName} (${errorStats[0].count} lần).`,errorStats.some(x=>x.alert)?'Có nhóm lỗi đạt/vượt ngưỡng cảnh báo lặp lại.':'Chưa có nhóm lỗi nào vượt ngưỡng cảnh báo lặp lại.']:['Không ghi nhận lỗi thường quy trong kỳ báo cáo.'];const suddenAnalysis=suddenErrorStats.length?[`Ghi nhận ${violations.length} lỗi đột xuất, tổng ${summary.violationPoints} điểm trừ.`,`Lỗi đột xuất nổi bật: ${suddenErrorStats[0].errorName} (${suddenErrorStats[0].count} lần).`]:['Không ghi nhận lỗi đột xuất/vi phạm trong kỳ báo cáo.'];return {rows,total:rows.length,departments:deps,staff,filters:f,reportType:hero?'SPECIAL':'GENERIC',specialDepartment:hero?(f.department||''):'',reportHero:hero,weekly:plans.filter(x=>x.type==='TUẦN'),monthly:plans.filter(x=>x.type==='THÁNG'),tasks:tasks.map(x=>({...x,reportDone:done(x.status),reportOverdue:reportTaskOverdue(x)})),plans,checks,violations,issues,incidentIssues,otherIssues,opinions:reportOpinions,snapshots:snapshotRows.map(rowData),nextWeekPlan:nextWeekRows([...weekRows.map(x=>plan(x,'TUẦN')),...monthRows.map(x=>plan(x,'THÁNG')),...taskRows.map(x=>task(x,map)),...issueRows.map(x=>issue(x,map))],f.to||'',f.department||'',f.person||''),summary,special:{errorStats,failures:failDetails,conclusion:violations.length?`Ghi nhận ${violations.length} vi phạm, tổng ${summary.violationPoints} điểm trừ.`:'Không ghi nhận vi phạm trong kỳ báo cáo.'},errorStats,errorDetails:reportErrorDetails(failDetails),suddenErrorStats,routineAnalysis,suddenAnalysis,formMatrices:formGroups,matrixCriteria:criteria,matrixStaff,matrixRows,staffSummary:matrixStaff,kpiReport:{rows:kpiRows,total:kpiRows.length,summary:{averageScore:kpiRows.length?Math.round(kpiRows.reduce((n,x)=>n+x.total,0)/kpiRows.length*10)/10:0,totalScore:kpiRows.reduce((n,x)=>n+x.total,0)},conclusion:kpiRows.length?`Điểm KPI bình quân: ${Math.round(kpiRows.reduce((n,x)=>n+x.total,0)/kpiRows.length*10)/10}.`:'Chưa đủ dữ liệu KPI.'}};}
 
-async function buildModule(moduleName:string,f:Filters){
+async function buildModule(moduleName:string,f:Filters,permissions:Awaited<ReturnType<typeof featureMatrix>>){
  const [staffRows,departmentRows]=await Promise.all([readSheet(S.staff),readSheet(S.departments)]);const staff=getStaff(staffRows);const managers=managerDirectory(staff);const departments=departmentOptions(departmentRows,staff);const map=staffMap(staff);
  if(moduleName==='checklists')return buildChecklistParity(f,staff,departments);
- if(moduleName==='reports'){const user=await actor();const allowed=user?await featureScope(user,'reports','export'):'none';return {...await buildReportsParity(f,staff,departments,map),canExport:allowed!=='none'};}
+ if(moduleName==='reports'){const allowed=permissions.reports?.export??'none';return {...await buildReportsParity(f,staff,departments,map),canExport:allowed!=='none'};}
  if(moduleName==='staff'){
   const rows=staff.filter(x=>(!f.department||same(x.department,f.department))&&(!f.person||norm(x.name).includes(norm(f.person))));
   const leavePlanning=buildLeavePlanning(rows,departments);
@@ -506,7 +509,10 @@ export async function GET(req:Request){const viewer=await actor();if(!viewer)ret
  return NextResponse.json({ok:true,kind:t.kind,row:detail,canEdit:Boolean(rights?.canSave),canReview,managerAccount});
  }
  const viewFeature=({checklists:'checklists',reports:'reports',violations:'violations',plans:'plans',staff:'staff',tasks:'tasks',reminders:'reminders',alerts:'alerts',kpi:'kpi'} as Record<string,'checklists'|'reports'|'violations'|'plans'|'staff'|'tasks'|'reminders'|'alerts'|'kpi'>)[moduleName];
- const viewScope=viewFeature?await featureScope(viewer,viewFeature,'view'):null;
+ // Snapshot belongs exclusively to this request and its verified viewer.
+ const permissions=await featureMatrix(viewer)
+ const scopeFor=(feature:Parameters<typeof featureScope>[1],action:Parameters<typeof featureScope>[2])=>permissions[feature]?.[action]??'none'
+ const viewScope=viewFeature?scopeFor(viewFeature,'view'):null;
  if(viewFeature&&viewScope==='none')return NextResponse.json({ok:false,error:'Chưa được cấp quyền xem phân hệ.'},{status:403});
  const fullAccess=viewer.admin||(viewer.legacy_operator&&viewer.work_view)||viewScope==='hospital';
  if(!fullAccess){
@@ -527,10 +533,10 @@ export async function GET(req:Request){const viewer=await actor();if(!viewer)ret
   if(teamScope&&f.person&&!(['tasks','reminders'].includes(moduleName)?workMember(f.person):member(f.person)))return NextResponse.json({ok:false,error:'Nhân viên ngoài phạm vi tổ phụ trách.'},{status:403});
   f.department=department;
   if(!teamScope){f.person=['tasks','reminders'].includes(moduleName)?'':ownName;f.manager='';f.assignees=[];}
-  const result:AnyRecord=await buildModule(moduleName,f);
+  const result:AnyRecord=await buildModule(moduleName,f,permissions);
   // Assignment roster is independent of the list's currently selected department.
   const workModule=moduleName==='tasks'||moduleName==='reminders';
-  const creationScope=workModule?await featureScope(viewer,moduleName as 'tasks'|'reminders','create'):'none';
+  const creationScope=workModule?scopeFor(moduleName as 'tasks'|'reminders','create'):'none';
   const staff=workModule&&(creationScope==='team'||creationScope==='hospital')
    ?allStaff.filter(x=>staffEmploymentStatus(x.status)==='Đang làm việc'&&(creationScope==='hospital'||managesDepartment(viewer,x.department)))
    :(result.staff||[]).filter((x:AnyRecord)=>same(x.department,department)&&(teamScope||same(x.name,ownName)));
@@ -564,7 +570,7 @@ export async function GET(req:Request){const viewer=await actor();if(!viewer)ret
     safe.monthlySummary=[];
   }
   if(moduleName==='staff'){
-    safe.staffActions=(await featureMatrix(viewer)).staff;
+    safe.staffActions=(permissions).staff;
     safe.leavePlan=(result.leavePlan||[]).filter((x:AnyRecord)=>same(x.department,department));
     safe.contractAlerts=(result.contractAlerts||[]).filter((x:AnyRecord)=>teamScope||same(x.name,ownName));
   }
@@ -573,14 +579,14 @@ export async function GET(req:Request){const viewer=await actor();if(!viewer)ret
     safe.feedback=(result.feedback||[]).filter((x:AnyRecord)=>same(x.data?.['Bộ phận']||x.department,department)&&(teamScope||same(x.data?.['Nhân viên']||x.person,ownName)));
   }
   if(moduleName==='checklists'){
-    safe.canViewChecklistHistory=(await featureScope(viewer,'checklists','history'))!=='none';
-    const add=await featureScope(viewer,'checklists','create'),edit=await featureScope(viewer,'checklists','edit'),del=await featureScope(viewer,'checklists','delete');
+    safe.canViewChecklistHistory=(scopeFor('checklists','history'))!=='none';
+    const add=scopeFor('checklists','create'),edit=scopeFor('checklists','edit'),del=scopeFor('checklists','delete');
     safe.canScore=add!=='none'||edit!=='none';
-    safe.canManageTemplates=(await featureScope(viewer,'checklistTemplates','edit'))!=='none';
-    safe.canCreateTemplate=(await featureScope(viewer,'checklistTemplates','create'))!=='none';
-    safe.canDeleteTemplate=(await featureScope(viewer,'checklistTemplates','delete'))!=='none';
+    safe.canManageTemplates=(scopeFor('checklistTemplates','edit'))!=='none';
+    safe.canCreateTemplate=(scopeFor('checklistTemplates','create'))!=='none';
+    safe.canDeleteTemplate=(scopeFor('checklistTemplates','delete'))!=='none';
     safe.canCreateChecklist=add!=='none';safe.canEditChecklist=edit!=='none';safe.canDeleteChecklist=del!=='none';
-    safe.teamChecklist=viewer.team_lead&&!viewer.legacy_operator&&(await featureScope(viewer,'checklistTemplates','edit'))==='none';
+    safe.teamChecklist=viewer.team_lead&&!viewer.legacy_operator&&(scopeFor('checklistTemplates','edit'))==='none';
     safe.rows=(result.rows||[]).filter((row:AnyRecord)=>teamScope||same(row.person,ownName));
     if(!safe.canViewChecklistHistory){safe.rows=[];safe.details=[];safe.total=0;}
     safe.total=safe.rows.length;
@@ -593,7 +599,7 @@ export async function GET(req:Request){const viewer=await actor();if(!viewer)ret
     safe.scoring=safe.percentConfig;
   }
   if(moduleName==='reports'){
-    safe.canExport=(await featureScope(viewer,'reports','export'))!=='none';
+    safe.canExport=(scopeFor('reports','export'))!=='none';
     safe.snapshots=[];
     safe.matrixCriteria=(result.matrixCriteria||[]).filter((x:AnyRecord)=>!x.department||same(x.department,department));
     safe.nextWeekPlan=(result.nextWeekPlan||[]).filter((x:AnyRecord)=>
@@ -618,8 +624,8 @@ export async function GET(req:Request){const viewer=await actor();if(!viewer)ret
    grantedFilters.person=viewer.name;
   }
  }
- const result:AnyRecord=await buildModule(moduleName,grantedFilters);
- if(moduleName==='staff')result.staffActions=(await featureMatrix(viewer)).staff;
+ const result:AnyRecord=await buildModule(moduleName,grantedFilters,permissions);
+ if(moduleName==='staff')result.staffActions=(permissions).staff;
  if(viewFeature&&viewScope!==null&&viewScope!=='hospital'){
   const ownDept=text(viewer.team_department||viewer.department);
   result.departments=[ownDept];
@@ -638,14 +644,14 @@ export async function GET(req:Request){const viewer=await actor();if(!viewer)ret
   }
  }
  if(moduleName==='checklists'){
-  result.canViewChecklistHistory=(await featureScope(viewer,'checklists','history'))!=='none';
-  result.canManageTemplates=(await featureScope(viewer,'checklistTemplates','edit'))!=='none';
-  result.canCreateTemplate=(await featureScope(viewer,'checklistTemplates','create'))!=='none';
-  result.canDeleteTemplate=(await featureScope(viewer,'checklistTemplates','delete'))!=='none';
+  result.canViewChecklistHistory=(scopeFor('checklists','history'))!=='none';
+  result.canManageTemplates=(scopeFor('checklistTemplates','edit'))!=='none';
+  result.canCreateTemplate=(scopeFor('checklistTemplates','create'))!=='none';
+  result.canDeleteTemplate=(scopeFor('checklistTemplates','delete'))!=='none';
   if(!result.canViewChecklistHistory){result.rows=[];result.details=[];result.total=0;}
-  result.canCreateChecklist=(await featureScope(viewer,'checklists','create'))!=='none';
-  result.canEditChecklist=(await featureScope(viewer,'checklists','edit'))!=='none';
-  result.canDeleteChecklist=(await featureScope(viewer,'checklists','delete'))!=='none';
+  result.canCreateChecklist=(scopeFor('checklists','create'))!=='none';
+  result.canEditChecklist=(scopeFor('checklists','edit'))!=='none';
+  result.canDeleteChecklist=(scopeFor('checklists','delete'))!=='none';
   result.canScore=result.canCreateChecklist||result.canEditChecklist;
  }
  if(['tasks','reminders'].includes(moduleName)){await attachWorkDeleteRights(viewer,result);await attachWorkObservers(viewer,result,moduleName as 'tasks'|'reminders');}
@@ -942,7 +948,7 @@ export async function POST(req:Request){const user=await actor();if(!user)return
    const {error}=await client.from('nk_legacy_rows').delete().eq('sheet_name',sheet).eq('row_no',rowNo);if(error)throw error;}
   return NextResponse.json({ok:true,deletedCount:entries.length});
  }
- if(moduleName==='reminders'&&op==='daily'){const row=await readRow(S.reminders,Number(body.row_no));if(!row)throw new Error('Không tìm thấy nhắc việc.');const data:AnyRecord={...row.data,'NHẮC HÀNG NGÀY':Boolean(body.daily)};if(Boolean(body.daily)&&done(data['TRẠNG THÁI']))data['TRẠNG THÁI']='CHƯA THỰC HIỆN';await saveRow(S.reminders,row.row_no,data);return NextResponse.json({ok:true,row_no:row.row_no,daily:Boolean(body.daily)});}
+ if(moduleName==='reminders'&&op==='daily'){const row=await readRow(S.reminders,Number(body.row_no));if(!row)throw new Error('Không tìm thấy nhắc việc.');const data:AnyRecord={...row.data,'NHẮC HÀNG NGÀY':Boolean(body.daily)};if(Boolean(body.daily)&&done(data['TRẠNG THÁI']))data['TRẠNG THÁI']='CHƯA THỰC HIỆN';await saveRow(S.reminders,row.row_no,data);return NextResponse.json({ok:true,row_no:row.row_no,daily:Boolean(body.daily),status:reminder({...row,data}).status});}
  if(op==='delete'){if(moduleName==='checklists'){await deleteChecklistHistory(Number(body.row_no));}else{const sheet=sheetFor(moduleName,body);if(!sheet||body.sheet&&body.sheet!==sheet)throw Error('Bảng không thuộc phân hệ.');await deleteRow(sheet,Number(body.row_no));}return NextResponse.json({ok:true});}
  if(op==='inline')return NextResponse.json({ok:true,...await inlineUpdate(body)});
  if(moduleName==='tasks'&&op==='approval'){return NextResponse.json({ok:false,error:'Vui lòng xử lý phê duyệt và phản hồi ngay trong bảng phê duyệt hoặc trò chuyện của tác vụ.'},{status:409});}
@@ -959,7 +965,7 @@ export async function POST(req:Request){const user=await actor();if(!user)return
   if(!workCreateAllowed&&!(workRights?.canSave&&(workRights.owner||workRights.manager||workRights.teamLead)))return NextResponse.json({ok:false,error:'Chỉ người giao việc hoặc quản lý đúng phạm vi được thay đổi người theo dõi.'},{status:403});
   const raw=body.observerIds;if(!Array.isArray(raw)||raw.length>200||raw.some((id:unknown)=>typeof id!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)))return NextResponse.json({ok:false,error:'Danh sách người theo dõi không hợp lệ.'},{status:400});
   const selected=[...new Set<string>(raw)];const directory=await observerDirectory();
-  if(selected.some(id=>!directory.some(p=>p.id===id)))return NextResponse.json({ok:false,error:'Người theo dõi phải là nhân sự đang làm việc thuộc KSNK Đa khoa.'},{status:403});
+  if(selected.some(id=>!directory.some(p=>p.id===id)))return NextResponse.json({ok:false,error:'Người theo dõi phải là nhân sự đang làm việc thuộc KSNK Ngoại khoa.'},{status:403});
   data['Người theo dõi ID']=selected;
  }
  if(workRights){

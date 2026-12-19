@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s);
-const units={general:'Bệnh viện Đa khoa 115 Nghệ An'};
+const units={general:'Bệnh viện Ngoại khoa 115 Nghệ An'};
 const embeddedWork=(new URLSearchParams(location.search).has('row')||new URLSearchParams(location.search).has('inline'))&&window.parent!==window;
 if(embeddedWork)document.documentElement.classList.add('work-embed');
 if(new URLSearchParams(location.search).has('chatOnly'))document.documentElement.classList.add('nk-chat-only');
@@ -42,7 +42,7 @@ function login(){
      </svg>
      <span>KSNK <b>115</b></span>
     </div>
-    <div class="signin-title"><small>BỆNH VIỆN ĐA KHOA 115 NGHỆ AN</small><h2>Kiểm soát<br>nhiễm khuẩn</h2></div>
+    <div class="signin-title"><small>BỆNH VIỆN NGOẠI KHOA 115 NGHỆ AN</small><h2>Kiểm soát<br>nhiễm khuẩn</h2></div>
     <svg class="pulse" viewBox="0 0 600 235" fill="none" aria-hidden="true">
      <defs><linearGradient id="wave"><stop stop-color="#6EE7DC" stop-opacity=".15"/><stop offset=".6" stop-color="#A9FFF0"/><stop offset="1" stop-color="#89ede0" stop-opacity=".2"/></linearGradient></defs>
      <path d="M-20 153H121Q134 153 141 145L165 113L191 180L221 36L255 205L284 116L305 153H440Q452 153 459 146L477 125L492 170L507 88L527 188L549 139L561 153H620" stroke="url(#wave)" stroke-width="3.2" stroke-linejoin="round"/>
@@ -53,7 +53,7 @@ function login(){
     <div class="login-kicker">Cổng nội bộ</div>
     <h1>Đăng nhập</h1><p>Sử dụng tài khoản nhân viên của bệnh viện.</p>
     <label>Đơn vị<select name="unit">${options(units,'general')}</select></label>
-    <label>Tên đăng nhập<input required name="username" autocomplete="username" placeholder="Nhập tên đăng nhập" autocapitalize="none" spellcheck="false"></label>
+    <label>Tên đăng nhập<input required name="username" autocomplete="username" placeholder="Tên đăng nhập hoặc email đã liên kết" autocapitalize="none" spellcheck="false"></label>
     <label for="login-code">Mã đăng nhập</label>
     <div class="password-wrap"><input id="login-code" required type="password" name="password" autocomplete="current-password" placeholder="Nhập mã đăng nhập">
      <button type="button" id="toggle-code" aria-label="Hiện mã đăng nhập" aria-pressed="false"><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3L21 21"/></svg></button>
@@ -417,8 +417,10 @@ async function updateThread(){
 }
 let polling=false;
 async function poll(){if(!state.me||document.hidden||polling)return;polling=true;try{await refresh()}catch(e){notice(e.message)}finally{polling=false}}
-setInterval(()=>{if(state.thread&&!document.hidden)run(updateThread)},2000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setInterval(poll,12000);
+function resume(){if(!document.hidden&&state.me){if(state.thread)run(updateThread);else void poll()}}
+document.addEventListener('visibilitychange',resume);
+window.addEventListener('focus',resume);
+window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===window.parent&&e.data?.type==='ksnk-live')resume()});
 start().catch(e=>{login();if(!/đăng nhập lại/i.test(e.message))notice(e.message)});
 async function directory(){
  const [catalog,accounts]=await Promise.all([api('directory'),api('me')]);state.people=accounts.people;

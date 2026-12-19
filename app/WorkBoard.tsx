@@ -7,8 +7,8 @@ type Item={id:string;source_row:number;lead?:string;deadline?:string;kind:Kind;t
 type Row={item:Item;unread:number};
 export function useWorkFeed(){return useContext(Feed);}
 const labels={task:'Giao việc',reminder:'Nhắc việc'};
-const Feed=createContext<{selection:string;select:(id:string)=>void;team:boolean;canAssign:boolean;names:Record<string,string>;rows:Row[];open:(id:string)=>void;refresh:()=>void;error:string;ready:boolean}>({selection:'',select:()=>{},team:false,canAssign:false,names:{},rows:[],open:()=>{},refresh:()=>{},error:'',ready:false});
-export function WorkProvider({children,team=false,legacy=false}:{legacy?:boolean;team?:boolean;children:React.ReactNode}){
+const Feed=createContext<{who:string;selection:string;select:(id:string)=>void;team:boolean;canAssign:boolean;names:Record<string,string>;rows:Row[];open:(id:string)=>void;refresh:()=>void;error:string;ready:boolean}>({who:'',selection:'',select:()=>{},team:false,canAssign:false,names:{},rows:[],open:()=>{},refresh:()=>{},error:'',ready:false});
+export function WorkProvider({auxiliary,who,children,team=false,legacy=false}:{auxiliary:boolean;who:string;legacy?:boolean;team?:boolean;children:React.ReactNode}){
  const [rows,setRows]=useState<Row[]>([]),[error,setError]=useState(''),[ready,setReady]=useState(false);
  const [canAssign,setCanAssign]=useState(false);
  const [names,setNames]=useState<Record<string,string>>({});
@@ -23,6 +23,7 @@ export function WorkProvider({children,team=false,legacy=false}:{legacy?:boolean
   window.dispatchEvent(new CustomEvent('ksnk-show-legacy-work',{detail:id}));
  }
  useEffect(()=>{
+  if(auxiliary)return;
   let active=true,busy=false;
   async function refresh(){
    if(document.hidden||busy)return;
@@ -41,14 +42,14 @@ export function WorkProvider({children,team=false,legacy=false}:{legacy?:boolean
     if(active){setRows(result);setError('');setReady(true)}
    }catch(e){if(active)setError(e instanceof Error?e.message:'Lỗi kết nối')}finally{busy=false}
   }
-  void refresh();const timer=setInterval(refresh,16000);
+  void refresh();
   const trigger=()=>{void refresh()};
   const onRead=(event:MessageEvent)=>{if(event.origin===location.origin&&['ksnk-work-read','ksnk-work-updated'].includes(event.data?.type))reload(x=>x+1)};
-  window.addEventListener('focus',trigger);window.addEventListener('ksnk-work-closed',trigger);window.addEventListener('message',onRead);
-  return ()=>{active=false;clearInterval(timer);window.removeEventListener('focus',trigger);window.removeEventListener('ksnk-work-closed',trigger);window.removeEventListener('message',onRead)};
- },[revision]);
+  window.addEventListener('focus',trigger);window.addEventListener('ksnk-live',trigger);window.addEventListener('ksnk-work-closed',trigger);window.addEventListener('message',onRead);
+  return ()=>{active=false;window.removeEventListener('focus',trigger);window.removeEventListener('ksnk-live',trigger);window.removeEventListener('ksnk-work-closed',trigger);window.removeEventListener('message',onRead)};
+ },[revision,auxiliary]);
  useEffect(()=>{const onOpen=(event:Event)=>{const id=(event as CustomEvent<string>).detail;if(typeof id==='string')openWork(id)};window.addEventListener('ksnk-open-work-thread',onOpen);return()=>window.removeEventListener('ksnk-open-work-thread',onOpen)},[]);
- return <Feed.Provider value={{selection,select,team,canAssign,names,rows,open:openWork,refresh:()=>reload(x=>x+1),error,ready}}>{children}</Feed.Provider>;
+ return <Feed.Provider value={{who,selection,select,team,canAssign,names,rows,open:openWork,refresh:()=>reload(x=>x+1),error,ready}}>{children}</Feed.Provider>;
 }
 export function WorkArea({kind,children}:{kind?:Kind;children:React.ReactNode}){
  const {selection,select,open,rows,ready}=useWorkFeed();

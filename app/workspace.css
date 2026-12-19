@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* Shared foundation. Preserve the colours assigned in KPI and matrix settings. */
-:root{--ink:#142b46;--sub:#60738a;--line:#dee6ee;--brand:#087c78;--green-115:var(--brand);--blue-115:#275580;--red-115:#c3384c;--page-bg:#f4f7fa;--rail:246px;--surface:0 2px 4px #23395405,0 1px 2px #23395404}
+:root{--ink:#142b46;--sub:#60738a;--line:#dee6ee;--brand:#155cc0;--green-115:var(--brand);--blue-115:#275580;--red-115:#c3384c;--page-bg:#f4f7fa;--rail:246px;--surface:0 2px 4px #23395405,0 1px 2px #23395404}
 html{scroll-padding-top:80px}
 body{background:var(--page-bg);color:var(--ink);font-family:'Inter Variable','Segoe UI',Arial,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
 :where(button,a,input,textarea,select){font:inherit}
@@ -28,7 +28,7 @@ body .app-shell{display:block;min-width:0;width:100%;max-width:none;margin:0;min
 .rail-brand strong{color:var(--brand);font-weight:800}
 .rail-brand small{display:block;font-size:9px;font-weight:700;letter-spacing:1.52px;color:var(--sub);margin-top:2px}
 .rail-brand img,.rail-brand i{width:39px;height:39px;border-radius:12px;object-fit:contain}
-.rail-brand i{display:grid;place-items:center;background:var(--brand);color:white;box-shadow:0 3px 8px #087c7825}
+.rail-brand i{display:grid;place-items:center;background:var(--brand);color:white;box-shadow:0 3px 8px #155cc025}
 .rail .rail-close{display:none;margin-left:auto}
 .rail nav{padding:0 13px 20px;overflow:auto;flex:1;scrollbar-width:thin}
 .rail nav p{font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:1.5px;margin:23px 12px 10px;color:#70839a}
