@@ -61,7 +61,7 @@ function Chart({config,data,previous,preview}:{config:Card;data:Data;previous?:R
 }
 export default function Studio({sources,period,canExport,scope,query}:{sources:Record<string,Data>;period:string;canExport:boolean;scope:string;query:string}){
  const {who}=useWorkFeed()
- const key='ksnk.report.v1.'+who
+ const key='ksnk.report.v1.'+(who||'sample')
  const [cards,set]=useState<Card[]>([initial,{...initial,source:'tasks',by:3,measure:0,kind:'Donut'}])
  const [open,show]=useState(false),[preview,view]=useState(false),[notice,say]=useState(''),[prior,compare]=useState<Record<string,Row[]>>(),[busy,lock]=useState(false)
  const [priorPeriod,setPeriod]=useState('')
@@ -69,6 +69,7 @@ export default function Studio({sources,period,canExport,scope,query}:{sources:R
  const update=(i:number,patch:Partial<Card>)=>set(cards.map((c,j)=>i===j?{...c,...patch}:c))
  const move=(i:number,j:number)=>{const copy=cards.slice();copy.splice(j,0,...copy.splice(i,1));set(copy)}
  async function before(){
+  if(!who){compare(Object.fromEntries(Object.entries(sources).map(([id,s])=>[id,s.rows.slice(0,-1)])));setPeriod('Kỳ mẫu trước');return}
   const q=new URLSearchParams(query),to=Date.parse(q.get('to')||''),from=Date.parse(q.get('from')||'')
   if(!(to>=from))throw Error('Chọn khoảng ngày để so sánh.')
   q.set('from',new Date(2*from-to-86400000).toISOString().slice(0,10));q.set('to',new Date(from-86400000).toISOString().slice(0,10))
