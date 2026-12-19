@@ -47,9 +47,15 @@ body:has(.modal-backdrop) .nk-sync{display:none}
  .nk-sync{bottom:4px;left:5px}
 }
 @media print{
- body:has(.nk-studio.preview) :is(header,aside,.nk-sync,.nk-tools,.report-screen> :not(.nk-studio),.nk-studio>button){display:none!important}
+ body:has(.nk-studio.preview) :is(header,aside,.nk-sync,.nk-tools,.report-screen> :not(.report-content),.nk-studio>button,.nk-studio>label+p,.nk-studio>[role=status]){display:none!important}
  body:has(.nk-studio.preview) .app-main{margin:0!important;padding:0!important}
- .nk-grid{display:block}.nk-grid article{break-inside:avoid}
+ body:has(.nk-studio.preview) :is(.report-screen,.report-content,.nk-studio,.nk-grid){display:block!important;overflow:visible!important;max-height:none!important;height:auto!important}
+ .nk-grid article{break-inside:avoid}
+ .nk-grid details button{white-space:normal;overflow-wrap:anywhere}
+ .nk-studio>label:has(textarea:placeholder-shown){display:none!important}
+ body:has(.nk-studio.preview) .nk-studio>label:has(textarea:not(:placeholder-shown)){display:block!important}
+ .nk-studio textarea{field-sizing:content;width:100%;height:auto;max-height:none;overflow:visible;border:0;resize:none}
+ .nk-grid svg{max-width:100%;height:auto}
 }
 .nk-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0;color:#425978}
 .nk-summary div{background:white;border:1px solid #dae4f1;border-radius:12px;padding:clamp(8px,1.25vw,16px);font-size:clamp(12px,1vw,14px)}
