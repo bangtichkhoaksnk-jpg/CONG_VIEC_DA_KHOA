@@ -73,8 +73,8 @@ export default function Dock({who}:{who:string}){
   async function refresh(){
    if(document.hidden||busy)return
    busy=true
-   try{const [counts,list,decisions]=await Promise.all([load({action:'counts'}),open?load({action:'workAlerts',kind:'all',offset}):null,load({action:'approvalEvents'})]);if(!active)return
-    setBadges(Object.fromEntries(counts.badges.map((r:{kind:string;unread:number})=>[r.kind,Number(r.unread)])));if(list)setAlerts(list);setEvents(decisions);setError('')
+   try{const [counts,list]=await Promise.all([load({action:'inbox'}),open?load({action:'workAlerts',kind:'all',offset}):null]);if(!active)return
+    setBadges(Object.fromEntries(counts.badges.map((r:{kind:string;unread:number})=>[r.kind,Number(r.unread)])));if(list)setAlerts(list);setEvents(counts.events);setError('')
     const key=counts.latest?String(counts.latest.id)+'/'+String(counts.latest.seq):''
     const first= !firstFetch.current
     firstFetch.current=true

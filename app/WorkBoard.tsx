@@ -12,10 +12,10 @@ export function WorkProvider({auxiliary,who,children,team=false,legacy=false}:{a
  const [rows,setRows]=useState<Row[]>([]),[error,setError]=useState(''),[ready,setReady]=useState(false);
  const [canAssign,setCanAssign]=useState(false);
  const [names,setNames]=useState<Record<string,string>>({});
- useEffect(()=>{const controller=new AbortController();
+ useEffect(()=>{if(auxiliary)return;const controller=new AbortController();
   fetch('/api/connect',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'me'})})
   .then(r=>r.ok?r.json():null).then(data=>{setCanAssign(Boolean(data?.me?.team_lead&&data.me.work_role_reviewed&&data.me.work_edit&&data.me.work_view));if(data?.people)setNames(Object.fromEntries(data.people.map((p:{id:string;name:string;admin:boolean;username:string;staff_code?:string})=>[p.id,p.admin&&!p.staff_code?p.username:p.name])));}).catch(()=>{});
-  return ()=>controller.abort();},[]);
+  return ()=>controller.abort();},[auxiliary]);
  const [revision,reload]=useState(0),[selection,select]=useState('');
  function openWork(id:string){
   if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id))return;
@@ -30,8 +30,15 @@ export function WorkProvider({auxiliary,who,children,team=false,legacy=false}:{a
    busy=true;
    try{
     const result:Row[]=[];
+    const initial=await fetch('/api/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'workStart'})})
+    if(!initial.ok)throw Error('Chưa tải được công việc.')
+    const first:Record<string,Row[]>=await initial.json()
+    if(!active)return
     for(const kind of ['task','reminder']){
-     for(let offset=0;;offset+=80){
+     result.push(...first[kind])
+     if(first[kind].length<80)continue
+     for(let offset=80;;offset+=80){
+      if(!active||document.hidden)return;
       const res=await fetch('/api/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'workRows',kind,offset})});
       if(!res.ok)throw Error('Chưa tải được tin nhắn công việc.');
       const page:Row[]=await res.json();
@@ -43,10 +50,11 @@ export function WorkProvider({auxiliary,who,children,team=false,legacy=false}:{a
    }catch(e){if(active)setError(e instanceof Error?e.message:'Lỗi kết nối')}finally{busy=false}
   }
   void refresh();
-  const trigger=()=>{void refresh()};
+  let waking=0
+  const trigger=()=>{clearTimeout(waking);waking=window.setTimeout(()=>void refresh(),200)};
   const onRead=(event:MessageEvent)=>{if(event.origin===location.origin&&['ksnk-work-read','ksnk-work-updated'].includes(event.data?.type))reload(x=>x+1)};
   window.addEventListener('focus',trigger);window.addEventListener('ksnk-live',trigger);window.addEventListener('ksnk-work-closed',trigger);window.addEventListener('message',onRead);
-  return ()=>{active=false;window.removeEventListener('focus',trigger);window.removeEventListener('ksnk-live',trigger);window.removeEventListener('ksnk-work-closed',trigger);window.removeEventListener('message',onRead)};
+  return ()=>{active=false;clearTimeout(waking);window.removeEventListener('focus',trigger);window.removeEventListener('ksnk-live',trigger);window.removeEventListener('ksnk-work-closed',trigger);window.removeEventListener('message',onRead)};
  },[revision,auxiliary]);
  useEffect(()=>{const onOpen=(event:Event)=>{const id=(event as CustomEvent<string>).detail;if(typeof id==='string')openWork(id)};window.addEventListener('ksnk-open-work-thread',onOpen);return()=>window.removeEventListener('ksnk-open-work-thread',onOpen)},[]);
  return <Feed.Provider value={{who,selection,select,team,canAssign,names,rows,open:openWork,refresh:()=>reload(x=>x+1),error,ready}}>{children}</Feed.Provider>;

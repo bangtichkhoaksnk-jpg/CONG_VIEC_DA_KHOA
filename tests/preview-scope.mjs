@@ -9,7 +9,7 @@ try{
  create schema auth;create table auth.users(id uuid primary key);
  create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
  create publication supabase_realtime;`)
- for(const file of ['CAI_DAT','preview_ngoai'])await pg.exec(readFileSync('supabase/'+file+'.sql','utf8'))
+ for(const file of ['CAI_DAT','preview_ngoai','resource_workspace'])await pg.exec(readFileSync('supabase/'+file+'.sql','utf8'))
  const [a,b,c]=(await pg.query("insert into cx_people(username,name,unit,credential,pending_login) select 'test'||n,'Test','general','none',false from generate_series(1,3)n returning id")).rows.map(r=>r.id)
  await pg.exec(`insert into auth.users select id from cx_people;
  insert into nk_identity select id,id from cx_people;
@@ -24,6 +24,21 @@ try{
   assert.equal((await pg.query("select * from nk_resource_page($1,'document',0)",[id])).rows.length,i===2?0:1)
   await pg.exec('reset role')
  }
+ const feed=async(id,trash=false)=>(await pg.query("select * from nk_resource_feed($1,'document',$2,'test','',null,null,0)",[id,trash])).rows
+ assert.equal((await feed(b)).length,1)
+ assert.equal((await feed(c)).length,0)
+ await pg.exec('update nk_resources set archived=now() where rev=1')
+ assert.equal((await feed(b)).length,0)
+ assert.equal((await feed(b,true)).length,0)
+ assert.equal((await feed(a,true))[0].rev,2)
+ assert.equal((await pg.query('update nk_resources set archived=null where rev=1 returning id')).rows.length,0)
+ await pg.exec('update nk_resources set archived=null where rev=2')
+ assert.equal((await feed(b))[0].rev,3)
+ assert.equal((await pg.query('select * from nk_resource_log')).rows.length,2)
+ await pg.exec("set role authenticated")
+ await assert.rejects(pg.query('select * from nk_resource_log'))
+ await assert.rejects(pg.query("select * from nk_resource_feed(null,'document',false,'','',null,null,0)"))
+ await pg.exec('reset role')
  await pg.exec(`update cx_people set active=false where id='${b}';set role authenticated;set test.uid='${b}'`)
  assert.equal((await pg.query('select * from nk_signal')).rows.length,0)
  console.log('PASS SQL: owner, guest, outsider, disabled, RLS, private documents')

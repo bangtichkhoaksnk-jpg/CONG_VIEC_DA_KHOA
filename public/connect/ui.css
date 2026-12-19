@@ -161,3 +161,21 @@ body .modalbar h2{font-size:19px;color:var(--ink)}
  .signin .login>small{font-size:12px}
  body .connect-conversation{padding:7px}
 }
+/* Shared navigation and conversations */
+body{--navy:#102e57;--accent:#165cc7}
+body .connect-conversation{background:white;border:1px solid #dce6f3;padding:8px;margin:5px 0;border-radius:13px}
+body .connect-conversation:hover,body .connect-open:focus{background:#eef5ff}
+body .connect-avatar{border-radius:14px;color:#1f57a1;background:#dfebff}
+body #chatSearch{border:1px solid #cddcef;background:#f7faff;min-height:44px;border-radius:12px;padding:10px 14px}
+body #messages{background:#f3f6fb;padding:14px;scrollbar-width:thin}
+body #messages .msg{padding:12px 15px;border-radius:3px 14px 14px;background:white;color:#102c51;box-shadow:0 2px 5px #16305b0b}
+body #messages .mine{border-radius:14px 3px 14px 14px;background:#dfebff;color:#0c3568}
+body #messages .msg strong{color:#134d9c}
+body #messages .msg small{color:#456183}
+body .primary{background:#195dc2;border-color:#195dc2;border-radius:10px}
+body .picker label{min-height:42px}
+body .bar h2{color:#102e57}
+body #modal{border-radius:16px;border:1px solid #d6e3f3}
+body #modal::backdrop{background:#0e244ca6}
+body #actions,body .actions{flex-wrap:wrap;gap:7px}
+body #actions button{min-height:42px}

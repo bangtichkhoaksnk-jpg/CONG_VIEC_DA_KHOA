@@ -38,12 +38,12 @@ app.prepare().then(()=>{
     if(action==='me')assert.equal(data.me.id,identities.get(createHash('sha256').update(t).digest('hex')))
    }))
    await round('me')
-   for(const mode of ['legacy','event']){
+   for(const mode of ['legacy','event','combined']){
     const start=process.cpuUsage(),ts=performance.now()
     let calls=0
     for(let sec=0;sec<60;sec++){
-     if(!sec||mode==='legacy'&&sec%12===0){await round('counts');await round('approvalEvents');calls+=2*n}
-     if(!sec||mode==='legacy'&&sec%16===0){await round('workRows','task');await round('workRows','reminder');calls+=2*n}
+     if(!sec&&mode==='combined'){await round('inbox');calls+=n}else if(!sec||mode==='legacy'&&sec%12===0){await round('counts');await round('approvalEvents');calls+=2*n}
+     if(!sec&&mode==='combined'){await round('workStart');calls+=n}else if(!sec||mode==='legacy'&&sec%16===0){await round('workRows','task');await round('workRows','reminder');calls+=2*n}
     }
     const cpu=process.cpuUsage(start)
     console.log({mode,n,calls,cpuMs:Math.round((cpu.user+cpu.system)/1000),elapsedMs:Math.round(performance.now()-ts)})

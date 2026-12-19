@@ -14,13 +14,17 @@ export default function Live({who}:{who:string}){
   if(!key)return
   let stopped=false,timer=0,expires=0
   const client=createClient(DEFAULT_SUPABASE_URL,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})
-  let work=false
+  let work=false,resource=false,chat=false
   const wake=(payload:{new:Record<string,unknown>})=>{
-   work ||= payload.new.kind!=='chat'
+   resource ||= payload.new.kind==='resource'
+   chat ||= payload.new.kind==='chat'
+   work ||= !['chat','resource'].includes(String(payload.new.kind))
    clearTimeout(timer)
    timer=window.setTimeout(()=>{
     if(stopped||document.hidden)return
-    notify(work)
+    if(resource)window.dispatchEvent(new Event('nk-resources'))
+    if(work||chat)notify(work)
+    resource=chat=false
     work=false
    },600)
   }

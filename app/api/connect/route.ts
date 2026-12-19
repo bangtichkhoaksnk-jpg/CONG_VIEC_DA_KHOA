@@ -34,29 +34,6 @@ async function dispatch(req:Request){
  const page=checked(await q)||[];result.push(...page);if(page.length<500)break;
  }return result;
  }
- if(b.action==='resources'){
-  must(['meeting','document'].includes(b.kind)&&Number.isSafeInteger(b.offset)&&b.offset>=0&&b.offset<=100000)
-  return rpc('nk_resource_page',{who:a.id,category:b.kind,off_rows:b.offset})
- }
- if(b.action==='resourceCreate'){
-  const guests=ids(b.guests).filter(id=>id!==a.id),title=str(b.title,180),detail=str(b.detail,1800),kind=b.kind
-  must(!!title&&!!detail&&['meeting','document'].includes(kind))
-  if(guests.length){
-   const allowed=checked(await client.from('cx_people').select('id').eq('unit',unit).eq('active',true).eq('pending_login',false).in('id',guests))
-   must(allowed?.length===guests.length,'Kiểm tra người tham gia',403)
-  }
-  const starts=kind==='meeting'?new Date(str(b.starts,16)+':00+07:00'):new Date()
-  const ends=kind==='meeting'?new Date(str(b.ends,16)+':00+07:00'):null
-  if(ends)must(ends>starts)
-  else {must(URL.canParse(detail));const u=new URL(detail);must(u.protocol==='https:'&&!u.username&&!u.password)}
-  checked(await client.from('nk_resources').insert({title,detail,kind,starts,ends,guests,owner:a.id}))
-  return {ok:true}
- }
- if(b.action==='resourceDelete'){
-  must(uuid(b.id))
-  checked(await client.from('nk_resources').delete().eq('owner',a.id).eq('id',b.id).select('id').single())
-  return {ok:true}
- }
  if(b.action==='me'){
  const directory=await people(a.admin);
  const reviewers=await client.from('cx_people').select('id').eq('unit',unit).eq('can_approve_work',true).eq('active',true);
@@ -170,24 +147,33 @@ async function dispatch(req:Request){
  must(['all','task','reminder'].includes(kind)&&Number.isSafeInteger(offset)&&offset>=0);
  return await rpc('nk_work_alerts',{who:a.id,filter_kind:kind,skip_rows:offset});
  }
+ if(b.action==='inbox'){
+  const [badges,latest,events]=await Promise.all([rpc('cx_badges',{who:a.id,scope}),rpc('cx_notification',{who:a.id}),client.rpc('nk_my_work_events',{who:a.id})])
+  return {badges,latest,events:events.error?.code==='PGRST202'?[]:checked(events)}
+ }
  if(b.action==='counts'){const [badges,latest]=await Promise.all([rpc('cx_badges',{who:a.id,scope}),rpc('cx_notification',{who:a.id})]);return {badges,latest};}
- if(b.action==='workRows'){
- must(['task','reminder'].includes(b.kind)&&Number.isSafeInteger(b.offset)&&b.offset>=0);
- const page=await rpc('cx_board',{who:a.id,scope,screen:b.kind,skip_rows:b.offset}) as
+ async function workPage(kind:string,offset:number){
+ must(['task','reminder'].includes(kind)&&Number.isSafeInteger(offset)&&offset>=0);
+ const page=await rpc('cx_board',{who:a!.id,scope,screen:kind,skip_rows:offset}) as
   Array<{item:Record<string,unknown>;unread:number}>;
  if(!page.length)return page;
- const meta=await rpc('nk_warning_meta',{who:a.id,work_ids:page.map(row=>String(row.item.id))}) as
+ const meta=await rpc('nk_warning_meta',{who:a!.id,work_ids:page.map(row=>String(row.item.id))}) as
   Array<{id:string;received_by:string[];daily:boolean;daily_done_today:boolean}>;
  const byId=new Map(meta.map(entry=>[entry.id,entry]));
  const sourceIds=page.map(row=>Number(row.item.source_row)).filter(Number.isSafeInteger);
  const fields=sourceIds.length?checked(await client.from('nk_legacy_rows')
   .select('id,data')
-  .eq('sheet_name',b.kind==='task'?'GIAO VIỆC':'NHAC_VIEC_GHI_CHU').in('id',sourceIds))||[]:[];
+  .eq('sheet_name',kind==='task'?'GIAO VIỆC':'NHAC_VIEC_GHI_CHU').in('id',sourceIds))||[]:[];
  const sources=new Map(fields.map(row=>[Number(row.id),row.data as Record<string,string>]));
  return page.map(row=>{
   const source=sources.get(Number(row.item.source_row));
-  return {...row,item:{...row.item,...byId.get(String(row.item.id)),...(b.kind==='task'&&source&&effectiveTaskCompleted(source)?{status:'Hoàn thành'}:{}),lead:source?.['Phụ trách chính']||'',deadline:source?.['Hạn hoàn thành']||''}};
+  return {...row,item:{...row.item,...byId.get(String(row.item.id)),...(kind==='task'&&source&&effectiveTaskCompleted(source)?{status:'Hoàn thành'}:{}),lead:source?.['Phụ trách chính']||'',deadline:source?.['Hạn hoàn thành']||''}};
  });
+ }
+ if(b.action==='workRows')return workPage(b.kind,b.offset)
+ if(b.action==='workStart'){
+  const [task,reminder]=await Promise.all([workPage('task',0),workPage('reminder',0)])
+  return {task,reminder}
  }
  if(b.action==='board'){
  const screen=b.kind||'all';must(screen==='all'||kinds.includes(screen));

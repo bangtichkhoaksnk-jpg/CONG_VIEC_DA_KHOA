@@ -5,6 +5,7 @@ import './task.css'
 import './workspace.css'
 import './reports.css'
 import './ngoai.css'
+import './modules.css'
 import type { Metadata, Viewport } from 'next'
 
 export const viewport: Viewport={width:'device-width',initialScale:1,userScalable:true,themeColor:'#155cc0'}
