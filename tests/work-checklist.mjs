@@ -12,5 +12,9 @@ assert.match(sql,/revoke all on function/);
 assert.match(sql,/where id=p_item and thread=p_thread/);
 assert.doesNotMatch(ui,/setInterval\(/);
 assert.equal((dashboard.match(/<WorkChecklist key=/g)||[]).length,2);
-assert.match(dashboard,/Chọn tất cả nhân viên/);
+assert.doesNotMatch(dashboard,/Chọn tất cả nhân viên/);
+for(const name of ['tasks','reminders']){
+ const editor=dashboard.split('\n').find(line=>line.includes("module==='"+name+"'")&&line.includes('<WorkChecklist key='));
+ assert.ok(editor?.includes('draftMode={!form.row_no&&!conversationId}')&&editor.includes('form.__workChecklistDraft')&&editor.includes('onDraftChange='),name);
+}
 console.log('Checklist: route, scope, grants, two editors and no polling verified');
