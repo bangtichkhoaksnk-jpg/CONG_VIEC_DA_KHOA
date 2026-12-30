@@ -1,4 +1,4 @@
--- Đa khoa 115 · chạy trong SQL Editor của vnamuqbuwfkeilnlopry.
+-- CT BỆNH VIỆN 115 · chạy trong SQL Editor của vnamuqbuwfkeilnlopry.
 -- Chỉ đọc siêu dữ liệu, không hiển thị tài khoản, nội dung công việc hoặc khóa.
 with required(name) as (
  values ('cx_people'),('cx_sessions'),('cx_attempts'),('cx_threads'),('cx_messages'),

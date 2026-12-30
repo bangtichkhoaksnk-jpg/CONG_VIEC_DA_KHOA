@@ -64,7 +64,7 @@ export function pagesOf(cards:Card[]){
 }
 export function drawDeck(ppt:Pptx,pages:Card[][],scope:string,period:string){
  ppt.layout='LAYOUT_WIDE'
- ppt.author='Khoa Kiểm soát nhiễm khuẩn'
+ ppt.author='Quản lý công việc bệnh viện'
  const navy='193A78',blue='305893',red='C53A32',grey='50627B',white='FFFFFF'
  pages.forEach((cards,p)=>{
   const slide=ppt.addSlide()
@@ -73,8 +73,8 @@ export function drawDeck(ppt:Pptx,pages:Card[][],scope:string,period:string){
   box(0,0,13.333,.045,navy)
   slide.addShape(ppt.ShapeType.ellipse,{x:.21,y:.13,w:.43,h:.43,line:{color:red,width:1.6},fill:{color:white}})
   label('115',.21,.13,.43,.43,12,red,true,'center')
-  label('BỆNH VIỆN ĐA KHOA 115 NGHỆ AN',.75,.1,3.65,.26,11,navy,true)
-  label('KHOA KIỂM SOÁT NHIỄM KHUẨN',.75,.36,3.6,.2,9,grey)
+  label('CT BỆNH VIỆN 115',.75,.1,3.65,.26,11,navy,true)
+  label('QUẢN LÝ CÔNG VIỆC BỆNH VIỆN',.75,.36,3.6,.2,9,grey)
   label(cards.every(c=>c.region==='matrix')?'GIÁM SÁT CHUYÊN MÔN':'BÁO CÁO GIAO BAN',4.44,.09,4.6,.47,19,navy,true,'center')
   label(scope,9.1,.09,3.96,.25,11,navy,true,'right')
   label((cards[0]?.period||period)+'    ·    '+(p+1)+'/'+pages.length,9.1,.36,3.96,.22,10,grey,false,'right')

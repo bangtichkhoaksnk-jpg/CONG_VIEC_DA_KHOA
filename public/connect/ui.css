@@ -199,7 +199,7 @@ body:has(.signin){background:radial-gradient(ellipse at 15% 90%,#c9dfff,transpar
  .signin .card.login #loginError{color:#ffabaf}
 }
 
-/* KSNK 115 · account, sign-in, team chat, personnel and attachment dialogs */
+/* BV 115 · account, sign-in, team chat, personnel and attachment dialogs */
 @media screen {
  body:not(.embed){font-family:"Segoe UI",Arial,sans-serif}
  .signin .card.login,.discussion.pane,.original-pane,#modal .card,#app .card{border-radius:15px;box-shadow:0 4px 18px #142b460a}

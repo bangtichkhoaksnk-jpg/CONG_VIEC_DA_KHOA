@@ -26,7 +26,7 @@ async function verify() {
   return result==='OK';
  }));
  // Inspect PostgREST metadata without invoking procedures or creating work.
- const key=(process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_KEY||process.env.SUPABASE_ADMIN_KEY||'').trim();
+ const key=(process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SERVICE_KEY||process.env.SUPABASE_ADMIN_KEY||'').trim();
  const headers={apikey:key,Accept:'application/openapi+json'};
  if(key.startsWith('eyJ'))headers.Authorization='Bearer '+key;
  const response=await fetch(effectiveSupabaseUrl()+'/rest/v1/',{headers,redirect:'error',signal:AbortSignal.timeout(10000)});

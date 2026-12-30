@@ -27,5 +27,5 @@ export default function MeetingReminder({who}:{who:string}){
   resume();document.addEventListener('visibilitychange',resume);window.addEventListener('nk-resources',sync)
   return()=>{valid=false;clearTimeout(timer);document.removeEventListener('visibilitychange',resume);window.removeEventListener('nk-resources',sync)}
  },[who])
- return alert?<a className="meeting-alarm" role="status" href="/da-khoa?work=meeting">Sắp họp · {alert}</a>:null
+ return alert?<a className="meeting-alarm" role="status" href="/benh-vien?work=meeting">Sắp họp · {alert}</a>:null
 }

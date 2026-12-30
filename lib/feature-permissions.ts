@@ -20,7 +20,7 @@ export type Scope='none'|'self'|'team'|'hospital'
 export type GrantMatrix=Partial<Record<Feature,Partial<Record<Action,Scope>>>>
 export type Role='staff'|'team'|'chief'|'deputy'|'head_nurse'
 export const ROLES:readonly Role[]=['chief','deputy','head_nurse','team','staff']
-export const roleNames:Record<Role,string>={staff:'Nhân viên',team:'Tổ trưởng',chief:'Trưởng khoa',deputy:'Phó khoa',head_nurse:'Điều dưỡng trưởng'}
+export const roleNames:Record<Role,string>={staff:'Nhân viên',team:'Quản lý khoa/phòng',chief:'PHỤ TRÁCH KSNK CÔNG TY',deputy:'Phó giám đốc',head_nurse:'Quản lý toàn viện (cũ)'}
 export function roleOf(person:Person):Role{
  if(person.work_view&&person.work_role_reviewed){
   if(person.position_policy==='deputy'&&person.team_lead)return 'deputy'

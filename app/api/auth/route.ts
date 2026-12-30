@@ -43,7 +43,7 @@ async function cpuPOST(req:Request){
  const bootstrap=process.env.BOOTSTRAP_ADMIN_CODE||'';
  if(!user&&username==='admin'&&unit==='general'&&bootstrap.length>=12&&timingSafeEqual(digest(bootstrap),digest(password))){
  step='initial_setup';
- const ins=await client.from('cx_people').insert({username,name:'Quản trị Bệnh viện Đa khoa',unit,admin:true,credential:await hash(password,12)});
+ const ins=await client.from('cx_people').insert({username,name:'Quản trị CT BỆNH VIỆN 115',unit,admin:true,credential:await hash(password,12)});
  if(ins.error&&ins.error.code!=='23505')throw ins.error;
  const result=await lookup();if(result.error)throw result.error;user=result.data;
  }
@@ -57,7 +57,7 @@ async function cpuPOST(req:Request){
   console.error('[KSNK-DB] auth',step,code);
   const missing=['PGRST202','PGRST204','PGRST205','42P01','42703','42883'].includes(code);
   const error=missing
-    ? 'Dữ liệu hệ thống Đa khoa chưa sẵn sàng. Vui lòng báo quản trị viên kiểm tra cài đặt SQL (DB01).'
+    ? 'Dữ liệu hệ thống CT BỆNH VIỆN 115 chưa sẵn sàng. Vui lòng báo quản trị viên kiểm tra cài đặt SQL (DB01).'
     : 'Tạm thời chưa thể đăng nhập. Vui lòng thử lại hoặc báo quản trị viên (DB02).';
   return NextResponse.json({error},{status:503,headers:{'Cache-Control':'no-store'}});
  }

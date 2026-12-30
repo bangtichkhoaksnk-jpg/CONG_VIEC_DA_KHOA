@@ -115,6 +115,7 @@ async function dispatch(req:Request){
  patch.work_role_reviewed=true;patch.legacy_operator=['chief','head_nurse'].includes(b.role);patch.team_lead=['deputy','team'].includes(b.role);patch.work_view=b.view;patch.work_edit=b.edit;
  if(!patch.team_lead){patch.team_department=null;patch.managed_departments=[];}
  if(patch.team_lead){
+ if(b.role==='team'&&linked)must(linked.department&&(!b.department||b.department===linked.department),'Khoa/phòng phải khớp hồ sơ nhân sự.',409);
  const requested=b.role==='deputy'&&Array.isArray(b.departments)?b.departments:[b.department||linked?.department||''];
  must(requested.length>=1&&(b.role==='deputy'||requested.length===1)&&requested.every((d:unknown)=>typeof d==='string'&&d.trim().length>0&&d.length<=150),'Hãy chọn ít nhất một bộ phận hợp lệ; Tổ trưởng chỉ được chọn một bộ phận.');
  const deps=requested.map((d:string)=>d.trim());must(new Set(deps.map((d:string)=>d.normalize('NFC').toLocaleLowerCase('vi'))).size===deps.length,'Không chọn bộ phận trùng lặp.');

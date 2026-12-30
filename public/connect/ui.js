@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s);
-const units={general:'Bệnh viện Đa khoa 115 Nghệ An'};
+const units={general:'CT BỆNH VIỆN 115'};
 const embeddedWork=(new URLSearchParams(location.search).has('row')||new URLSearchParams(location.search).has('inline'))&&window.parent!==window;
 if(embeddedWork)document.documentElement.classList.add('work-embed');
 if(new URLSearchParams(location.search).has('chatOnly'))document.documentElement.classList.add('nk-chat-only');
@@ -11,7 +11,7 @@ function notifyParent(type,thread){
 }
 const names={all:'Tổng quan',task:'Việc được giao',reminder:'Nhắc việc',chat:'Trao đổi',admin:'Quản trị nhân viên'};
 const statuses=['Mới','Đã nhận','Đang thực hiện','Hoàn thành'];
-const hrRole=position=>{const p=String(position||'').toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();return p==='truong khoa'?'chief':p==='pho khoa'?'deputy':['dieu duong truong','dd truong'].includes(p)?'head_nurse':p==='to truong'?'team':p?'staff':''};
+const hrRole=position=>{const p=String(position||'').toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();return p==='phu trach ksnk cong ty'?'chief':p==='pho giam doc'?'deputy':['truong khoa','pho khoa','truong phong','pho phong','dieu duong truong','dd truong','to truong'].includes(p)?'team':p?'staff':''};
 const state={me:null,people:[],tab:'all',scope:'all',offset:0,rows:[],badges:{},screen:0,dialog:0,thread:null,seq:0,loading:false};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const accountLabel=p=>p?.admin&&!p.staff_code?p.username:p?.name;
@@ -32,7 +32,7 @@ $('#modal').addEventListener('cancel',()=>{state.thread=null;state.dialog++});
 function login(){
  if(window.parent!==window){window.top.location.replace('/');return;}
  document.querySelector('nk-work-alerts')?.remove();
- close();$('#dock').hidden=true;$('#identity').textContent='Điều hành KSNK';
+ close();$('#dock').hidden=true;$('#identity').textContent='Điều hành bệnh viện';
  $('#app').innerHTML=`
   <section class="signin">
    <div class="signin-art">
@@ -40,9 +40,9 @@ function login(){
      <svg width="42" height="46" viewBox="0 0 32 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
       <path d="M16 2C11 6 6 7 3 7v10c0 8 6 13 13 17 7-4 13-9 13-17V7c-4 0-9-1-13-5zM11 17h10m-5-5v10"/>
      </svg>
-     <span>KSNK <b>115</b></span>
+     <span>CT BỆNH VIỆN <b>115</b></span>
     </div>
-    <div class="signin-title"><small>BỆNH VIỆN ĐA KHOA 115 NGHỆ AN</small><h2>Kiểm soát<br>nhiễm khuẩn</h2></div>
+    <div class="signin-title"><small>CT BỆNH VIỆN 115</small><h2>Quản lý<br>công việc</h2></div>
     <svg class="pulse" viewBox="0 0 600 235" fill="none" aria-hidden="true">
      <defs><linearGradient id="wave"><stop stop-color="#6EE7DC" stop-opacity=".15"/><stop offset=".6" stop-color="#A9FFF0"/><stop offset="1" stop-color="#89ede0" stop-opacity=".2"/></linearGradient></defs>
      <path d="M-20 153H121Q134 153 141 145L165 113L191 180L221 36L255 205L284 116L305 153H440Q452 153 459 146L477 125L492 170L507 88L527 188L549 139L561 153H620" stroke="url(#wave)" stroke-width="3.2" stroke-linejoin="round"/>
@@ -77,7 +77,7 @@ async function start(){
  const q=new URLSearchParams(location.search),args=new URLSearchParams();
  if(target)args.set('work',target);
  if(q.has('thread'))args.set('thread',q.get('thread'));
- location.replace('/da-khoa'+(args.size?'?'+args:''));return;
+ location.replace('/benh-vien'+(args.size?'?'+args:''));return;
  }
  if(new URLSearchParams(location.search).has('inline'))document.documentElement.classList.add('nk-inline-task');
  if(new URLSearchParams(location.search).has('detail')){document.documentElement.classList.add('nk-detail-only');document.documentElement.classList.add('nk-inline-task');}
@@ -107,7 +107,7 @@ function dashboard(){
   $('#app').innerHTML='<section class="bar"><h2 id="heading">Trao đổi</h2><div id="actions" class="actions"></div></section><nav id="tabs" hidden></nav><div id="latest" hidden></div><div class="connect-search"><label>Tìm cuộc trao đổi<input id="chatSearch" type="search" placeholder="Gõ tên người hoặc nhóm…"></label><div id="chatFilters"><button data-chatfilter="all">Tất cả</button><button data-chatfilter="unread">Chưa đọc</button><button data-chatfilter="group">Nhóm</button><button data-chatfilter="hidden">Đã ẩn</button></div></div><section id="rows" class="list"></section><div id="pager" class="actions"></div>';
   $('#chatSearch').oninput=e=>{state.chatSearch=e.target.value;paint()};paint();return;
  }
- $('#app').innerHTML='<div class="bar"><div>'+esc(units.general)+'</div><div class="actions"><button id="sound">'+(audio?'Tắt chuông':'Bật chuông')+'</button><select id="soundMode" aria-label="Kiểu chuông">'+options({normal:'Chuông thường',urgent:'Khẩn · lặp đến khi đọc'},localStorage.cxSoundMode||'normal')+'</select><button id="change">Đổi mã</button><button id="logout">Đăng xuất</button></div></div><section class="hero"><h1>'+'Công việc của tôi'+'</h1><p>Xin chào '+esc(a.name)+'. Theo dõi công việc và trao đổi của đơn vị.</p>'+((a.admin||a.legacy_operator)?'<a class="btn" href="/da-khoa">Về trang nghiệp vụ</a>':'')+'</section><nav class="tabs" id="tabs"></nav><section class="bar"><h2 id="heading"></h2><div id="actions" class="actions"></div></section><div id="latest" class="actions" aria-live="polite"></div><section id="rows" class="list"></section><div id="pager" class="actions"></div>';
+ $('#app').innerHTML='<div class="bar"><div>'+esc(units.general)+'</div><div class="actions"><button id="sound">'+(audio?'Tắt chuông':'Bật chuông')+'</button><select id="soundMode" aria-label="Kiểu chuông">'+options({normal:'Chuông thường',urgent:'Khẩn · lặp đến khi đọc'},localStorage.cxSoundMode||'normal')+'</select><button id="change">Đổi mã</button><button id="logout">Đăng xuất</button></div></div><section class="hero"><h1>'+'Công việc của tôi'+'</h1><p>Xin chào '+esc(a.name)+'. Theo dõi công việc và trao đổi của đơn vị.</p>'+((a.admin||a.legacy_operator)?'<a class="btn" href="/benh-vien">Về trang nghiệp vụ</a>':'')+'</section><nav class="tabs" id="tabs"></nav><section class="bar"><h2 id="heading"></h2><div id="actions" class="actions"></div></section><div id="latest" class="actions" aria-live="polite"></div><section id="rows" class="list"></section><div id="pager" class="actions"></div>';
  if($('#scope'))$('#scope').onchange=e=>{state.scope=e.target.value;state.offset=0;dashboard();run(refresh)};
  $('#logout').onclick=()=>run(async()=>{await request('/api/auth',undefined,'DELETE');state.me=null;login()});
  $('#soundMode').onchange=e=>{localStorage.cxSoundMode=e.target.value};
@@ -117,7 +117,7 @@ function dashboard(){
 function tone(){if(!audio||audio.state!=='running')return;const o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);o.frequency.value=650;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.35);o.start();o.stop(audio.currentTime+.36);}
 function tab(k){
  if(utilityFrame&&['all','task','reminder','chat'].includes(k)){
-  window.top.location.assign(k==='all'?'/da-khoa':'/da-khoa?work='+k);return;
+  window.top.location.assign(k==='all'?'/benh-vien':'/benh-vien?work='+k);return;
  }
  state.tab=k;state.rows=[];state.offset=0;state.screen++;paint();run(refresh);}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b&&state.me)tab(b.dataset.tab)});
@@ -154,7 +154,7 @@ function paint(){
  if(k==='admin'){
  $('#actions').innerHTML='<button class="primary" id="new">Cấp tài khoản</button><button id="matrixToggle" type="button">▦ MA TRẬN CẤP QUYỀN</button><button id="roster" type="button">Danh mục nhân viên hiện tại</button>';
  $('#new').onclick=()=>run(directory);$('#roster').onclick=()=>run(directory);
- $('#matrixToggle').onclick=()=>{window.top.location.assign('/da-khoa?work=permissions')};
+ $('#matrixToggle').onclick=()=>{window.top.location.assign('/benh-vien?work=permissions')};
  const query=state.adminSearch||'';
  const list=state.people.filter(x=>(state.scope==='all'||x.unit===state.scope)&&(!query||[x.name,x.username,x.department,x.staff_code].some(value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(query.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()))));
  $('#rows').innerHTML='<label class="admin-search">Tìm nhanh nhân viên<input id="adminSearch" type="search" autocomplete="off" placeholder="Họ tên, mã nhân viên, tên đăng nhập, bộ phận…" value="'+esc(query)+'"></label><small id="adminSearchCount">'+list.length+' / '+state.people.length+' tài khoản</small><div id="adminPeople">'+list.map(x=>'<div class="row"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.pending_login?'Chưa cấp tài khoản':x.username)+' · '+esc(x.department||'')+' · '+(x.admin?'Quản trị viên':x.active?'Đang hoạt động':'Đã khóa')+'</small></div>'+(x.admin?'':'<button data-account="'+x.id+'">Sửa / cấp lại mã</button>')+'</div>').join('')+'</div>';
@@ -205,17 +205,17 @@ async function account(x,staff){
  if(!staff&&x?.staff_code){try{const catalog=await api('directory');state.staffDirectory=catalog;staff=catalog.staff?.find(entry=>entry.code===x.staff_code&&entry.unit===x.unit);}catch(e){notice('Không tải được hồ sơ nhân sự: '+e.message);}}
  const position=staff?.position||'',employment=staff?.employmentStatus||'';
  const suggested=hrRole(position);
- const roleNames={chief:'Trưởng khoa',deputy:'Phó khoa',head_nurse:'Điều dưỡng trưởng',team:'Tổ trưởng',staff:'Nhân viên'};
+ const roleNames={chief:'PHỤ TRÁCH KSNK CÔNG TY',deputy:'Phó giám đốc',head_nurse:'Quản lý toàn viện (cũ)',team:'Quản lý khoa/phòng',staff:'Nhân viên'};
  if(!staff){await directory();notice('Chọn hồ sơ nhân sự để liên kết tài khoản.');return;}
  const allowed=new Set(suggested?[suggested]:[]);
  const roleChoices=Object.fromEntries(Object.entries(roleNames).filter(([key])=>allowed.has(key)));
- modal(x?'Cập nhật nhân viên':'Cấp tài khoản','<form id="edit"><label>Họ tên<input name="name" required value="'+esc(staff?.name||x?.name)+'"></label><label>Tên đăng nhập<input name="username" pattern="[a-z0-9._\\-]{3,50}" required value="'+esc(x?.pending_login?'':x?.username)+'"></label><label>Đơn vị<select name="unit">'+options(units,staff?.unit||x?.unit||'general')+'</select></label><label>Chức vụ trong Nhân sự<input readonly value="'+esc(position||'Chưa liên kết hồ sơ')+'"></label><label>Trạng thái nhân sự<input readonly value="'+esc(employment||'Chưa đối chiếu')+'"></label><label>Mã NV<input readonly value="'+esc(staff?.code||x?.staff_code||'Chưa liên kết')+'"></label><label>Mã mới '+(x&&!x.pending_login?'(để trống để giữ mã)':'')+'<input type="password" name="code" minlength="12" '+(x&&!x.pending_login?'':'required')+'></label><label>Trạng thái<select name="active">'+options({on:'Đang hoạt động',off:'Khóa tài khoản'},x?.active===false&&!x.pending_login?'off':'on')+'</select></label><label>Phân quyền nghiệp vụ<select name="role">'+options(roleChoices,suggested||'')+'</select></label><div class="actions"><button type="button" id="applyHrRole">Đồng bộ vai trò theo Chức vụ</button><small id="hrRoleNote"></small></div><label id="teamDept">Bộ phận phụ trách<select name="department"><option value="">Chọn bộ phận</option>'+options(Object.fromEntries([...new Set(state.people.map(p=>p.department).filter(Boolean))].map(d=>[d,d])),x?.team_department||x?.department||staff?.department)+'</select></label><fieldset><legend>Quyền xem và cập nhật công việc của nhân viên</legend><label><input type="checkbox" name="view" '+(x?.work_view===false?'':'checked')+'> Được xem</label><label><input type="checkbox" name="editWork" '+(x?.work_edit===false?'':'checked')+'> Được sửa</label></fieldset><button class="primary">Lưu tài khoản</button></form>');
+ modal(x?'Cập nhật nhân viên':'Cấp tài khoản','<form id="edit"><label>Họ tên<input name="name" required value="'+esc(staff?.name||x?.name)+'"></label><label>Tên đăng nhập<input name="username" pattern="[a-z0-9._\\-]{3,50}" required value="'+esc(x?.pending_login?'':x?.username)+'"></label><label>Đơn vị<select name="unit">'+options(units,staff?.unit||x?.unit||'general')+'</select></label><label>Chức vụ trong Nhân sự<input readonly value="'+esc(position||'Chưa liên kết hồ sơ')+'"></label><label>Trạng thái nhân sự<input readonly value="'+esc(employment||'Chưa đối chiếu')+'"></label><label>Mã NV<input readonly value="'+esc(staff?.code||x?.staff_code||'Chưa liên kết')+'"></label><label>Mã mới '+(x&&!x.pending_login?'(để trống để giữ mã)':'')+'<input type="password" name="code" minlength="12" '+(x&&!x.pending_login?'':'required')+'></label><label>Trạng thái<select name="active">'+options({on:'Đang hoạt động',off:'Khóa tài khoản'},x?.active===false&&!x.pending_login?'off':'on')+'</select></label><label>Phân quyền nghiệp vụ<select name="role">'+options(roleChoices,suggested||'')+'</select></label><div class="actions"><button type="button" id="applyHrRole">Đồng bộ vai trò theo Chức vụ</button><small id="hrRoleNote"></small></div><label id="teamDept">Bộ phận phụ trách<select name="department"><option value="">Chọn bộ phận</option>'+options(Object.fromEntries([...new Set([staff?.department,...state.people.map(p=>p.department)].filter(Boolean))].map(d=>[d,d])),staff?.department||x?.team_department||x?.department)+'</select></label><fieldset><legend>Quyền xem và cập nhật công việc của nhân viên</legend><label><input type="checkbox" name="view" '+(x?.work_view===false?'':'checked')+'> Được xem</label><label><input type="checkbox" name="editWork" '+(x?.work_edit===false?'':'checked')+'> Được sửa</label></fieldset><button class="primary">Lưu tài khoản</button></form>');
  const roles=$('#edit').elements;
 
  const multi=document.createElement('fieldset');multi.id='managedDept';const legend=document.createElement('legend');legend.textContent='Các bộ phận phụ trách';multi.append(legend);
  const hint=document.createElement('small');hint.textContent='Tích chọn một hoặc nhiều bộ phận theo phân công quản lý.';multi.append(hint);
  const choices=[...new Set([...state.people.map(p=>p.department),...(x?.managed_departments||[]),x?.team_department,staff?.department].filter(Boolean))];
- const initial=x?.managed_departments?.length?x.managed_departments:[x?.team_department||x?.department||staff?.department];
+ const initial=x?.managed_departments?.length?x.managed_departments:[staff?.department||x?.team_department||x?.department];
  const count=document.createElement('small');count.style.display='block';
  const checks=choices.map(d=>{const label=document.createElement('label'),cb=document.createElement('input');label.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 4px;';cb.style.cssText='width:auto;flex:0 0 auto;margin:0;';cb.type='checkbox';cb.name='managedDepartment';cb.value=d;cb.checked=initial.includes(d);label.append(cb,document.createTextNode(d));multi.append(label);return cb;});
  function refreshCount(){count.textContent='Đã chọn '+checks.filter(c=>c.checked).length+' / '+checks.length+' bộ phận';}
@@ -224,7 +224,7 @@ async function account(x,staff){
  roles.role.addEventListener('change',()=>{
   cb.checked=roles.role.value==='chief'||roles.role.value==='deputy'||(roles.role.value==='team'&&x?.team_lead&&x?.position_policy!=='deputy'&&!!x?.can_approve_work);
  });
- label.append(cb,' Được duyệt khi được chỉ định · Trưởng khoa toàn khoa, Phó khoa trong các bộ phận phụ trách');roles.role.closest('label').after(label);}
+ label.append(cb,' Được duyệt khi được chỉ định · PHỤ TRÁCH KSNK CÔNG TY toàn viện, quản lý theo khoa/phòng được phân công');roles.role.closest('label').after(label);}
  const tip=$('#hrRoleNote'),syncButton=$('#applyHrRole');
  if(tip)tip.textContent=employment==='Đã nghỉ việc'?'Đã nghỉ việc: tài khoản cần khóa; hồ sơ và lịch sử được giữ.':suggested?'Chức vụ gợi ý vai trò '+roleNames[suggested]+'. Chỉ cấp khi quản trị viên xác nhận.':'Hãy chuẩn hóa Chức vụ trong Nhân sự.';
  if(syncButton){syncButton.disabled=!suggested||employment==='Đã nghỉ việc';syncButton.onclick=()=>{roles.role.value=suggested;roles.view.checked=true;roles.editWork.checked=true;if(suggested==='team')roles.department.value=staff?.department||'';roles.role.dispatchEvent(new Event('change'));};}
@@ -307,7 +307,7 @@ async function openThread(id){
  const r=await api('thread',{id});if(state.dialog!==epoch)return;
 
  if(utilityFrame&&['task','reminder'].includes(r.item.kind)){
-  window.top.location.assign('/da-khoa?work='+r.item.kind+'&thread='+encodeURIComponent(id));return;
+  window.top.location.assign('/benh-vien?work='+r.item.kind+'&thread='+encodeURIComponent(id));return;
  }
  state.members=r.members;const t=r.item,isChat=t.kind==='chat',canUpdate=r.writable&&(r.manage||[t.owner_id,...t.performers,...t.observers].includes(state.me.id));
  const shared=canUpdate;
@@ -354,7 +354,7 @@ async function openThread(id){
  if(!isChat&&!chatOnly&&t.source_row){
   const link=document.createElement('a');
   link.className='inline-info';
-  link.href='/da-khoa?work='+t.kind+'&thread='+encodeURIComponent(id);
+  link.href='/benh-vien?work='+t.kind+'&thread='+encodeURIComponent(id);
   link.target='_top';
   link.textContent='Mở phiếu để xin duyệt, phê duyệt và xem lịch sử';
   $('.details.pane')?.append(link);

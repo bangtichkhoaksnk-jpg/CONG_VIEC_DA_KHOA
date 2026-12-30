@@ -14,8 +14,8 @@ begin
   where s.source_id=new.id and s.copies=1 and p.active and not p.admin
   for update of p loop
   position_name:=public.nk_approval_position(employee);
-  expected_role:=case position_name when 'Trưởng khoa' then 'chief' when 'Điều dưỡng trưởng' then 'head_nurse'
-   when 'Phó khoa' then 'deputy' when 'Tổ trưởng' then 'team' else 'staff' end;
+  expected_role:=case position_name when 'PHỤ TRÁCH KSNK CÔNG TY' then 'chief' when 'Phó giám đốc' then 'deputy'
+   when 'Trưởng khoa' then 'team' when 'Phó khoa' then 'team' when 'Trưởng phòng' then 'team' when 'Phó phòng' then 'team' when 'Điều dưỡng trưởng' then 'team' when 'Tổ trưởng' then 'team' else 'staff' end;
   previous_role:=coalesce(employee.position_policy,case when employee.legacy_operator then 'chief'
    when employee.team_lead then 'team' else 'staff' end);
   if expected_role<>previous_role then

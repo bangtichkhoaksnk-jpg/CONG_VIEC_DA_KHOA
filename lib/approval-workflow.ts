@@ -1,14 +1,14 @@
 // Pure approval policy; callers must pass server-verified identities and grants.
 // This module is not a substitute for transaction-level checks in Supabase.
 export type Scope='none'|'self'|'team'|'hospital';
-export type Position='Trưởng khoa'|'Phó khoa'|'Điều dưỡng trưởng'|'Tổ trưởng'|'Nhân viên';
+export type Position='PHỤ TRÁCH KSNK CÔNG TY'|'Phó giám đốc'|'Trưởng phòng'|'Phó phòng'|'Trưởng khoa'|'Phó khoa'|'Điều dưỡng trưởng'|'Tổ trưởng'|'Nhân viên';
 export type Person={id:string;name:string;position:Position;active:boolean;linked:boolean;department:string;teamDepartment?:string;scope:Scope;viewScope:Scope;canApprove:boolean;canSubmit:boolean};
 export type Status='idle'|'pending'|'approved'|'supplement'|'rejected';
 export type Decision='request'|'approve'|'forward'|'consult'|'supplement'|'reject'|'reopen';
 export type Event={id:string;actor:string;actorPosition:Position;reviewer:string;reviewerPosition:Position;action:Decision;status:Status;version:number;note:string};
 export type Work={id:string;owner:string;performers:string[];departments:string[];version:number;status:Status;requester?:string;reviewer?:string;history:Event[]};
 export type Config={parallelTransfers?:Array<readonly [Position,Position]>};
-const rank:Record<Position,number>={'Nhân viên':0,'Tổ trưởng':1,'Điều dưỡng trưởng':2,'Phó khoa':2,'Trưởng khoa':3};
+const rank:Record<Position,number>={'Nhân viên':0,'Tổ trưởng':1,'Điều dưỡng trưởng':2,'Phó khoa':3,'Trưởng khoa':4,'Phó phòng':3,'Trưởng phòng':4,'Phó giám đốc':5,'PHỤ TRÁCH KSNK CÔNG TY':6};
 const normalized=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').trim().toLowerCase();
 const valid=(p:Person|undefined):p is Person=>Boolean(p?.active&&p.linked&&p.id);
 const manages=(scope:Scope,p:Person,w:Work)=>scope==='hospital'||scope==='team'&&w.departments.length>0&&w.departments.every(d=>normalized(d)===normalized(p.teamDepartment||p.department)&&normalized(d)!=='');

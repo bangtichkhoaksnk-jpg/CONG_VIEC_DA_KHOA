@@ -1,5 +1,5 @@
 -- Nâng cấp từ bản đã có cong_viec_chung.sql.
-update cx_people set unit='general',name=case when name='Quản trị Tổng công ty' then 'Quản trị Bệnh viện Đa khoa' else name end,version=gen_random_uuid()
+update cx_people set unit='general',name=case when name='Quản trị Tổng công ty' then 'Quản trị CT BỆNH VIỆN 115' else name end,version=gen_random_uuid()
 where username='admin' and admin and unit='company' and staff_code is null;
 
 create or replace view nk_legacy_rows with (security_invoker=true) as

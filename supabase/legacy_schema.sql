@@ -13,7 +13,7 @@ alter table ksnk_legacy_rows enable row level security;
 
 create table if not exists ksnk_settings(
  id integer primary key default 1 check(id=1),
- hospital_name text not null default 'BỆNH VIỆN 115',
+ hospital_name text not null default 'CT BỆNH VIỆN 115',
  password_hash text,
  updated_at timestamptz not null default now()
 );

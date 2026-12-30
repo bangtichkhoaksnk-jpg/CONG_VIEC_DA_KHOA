@@ -106,7 +106,7 @@ async function scopedRecordEvidenceAllowed(user:Person,module:'plans'|'violation
  if(matched.length!==1)return false; // Never guess a cross-team file owner.
  const detail=matched[0].data as Record<string,unknown>||{};
  const unit=String(detail['unitId']||detail['Đơn vị']||detail['Bệnh viện']||'').trim();
- if(unit&&!['general','da khoa','benh vien da khoa 115 nghe an'].some(x=>sameName(unit,x)))return false;
+ if(unit&&!['general','ct benh vien 115','da khoa','benh vien da khoa 115 nghe an'].some(x=>sameName(unit,x)))return false;
  const department=detail['Bộ phận']||detail['Thuộc bộ phận']||detail['department'];
  const owner=detail['Người phụ trách']||detail['Người thực hiện']||
   detail['Họ tên']||detail['Nhân viên']||detail['Người bị ghi nhận'];

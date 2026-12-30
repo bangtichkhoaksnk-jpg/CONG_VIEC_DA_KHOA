@@ -4,7 +4,7 @@ begin;
 create or replace function public.nk_approval_position(p public.cx_people)
 returns text language sql stable set search_path=public as $$
  select case translate(regexp_replace(normalize(public.cx_key(coalesce(nullif(r.data->>'Chức vụ',''),r.data->>'Chức danh','')),NFD),U&'[\0300-\036f]','','g'),'đ','d')
- when 'truong khoa' then 'Trưởng khoa' when 'pho khoa' then 'Phó khoa'
+ when 'phu trach ksnk cong ty' then 'PHỤ TRÁCH KSNK CÔNG TY' when 'pho giam doc' then 'Phó giám đốc' when 'truong phong' then 'Trưởng phòng' when 'pho phong' then 'Phó phòng' when 'truong khoa' then 'Trưởng khoa' when 'pho khoa' then 'Phó khoa'
  when 'dieu duong truong' then 'Điều dưỡng trưởng' when 'dd truong' then 'Điều dưỡng trưởng'
  when 'to truong' then 'Tổ trưởng' when 'to truong bo phan' then 'Tổ trưởng'
  when 'nhan vien' then 'Nhân viên' when 'nv' then 'Nhân viên'
@@ -21,7 +21,7 @@ returns text language sql stable set search_path=public as $$
 $$;
 create or replace function public.nk_approval_rank(pos text)
 returns integer language sql immutable set search_path=public as $$
- select case pos when 'Trưởng khoa' then 3 when 'Phó khoa' then 2 when 'Điều dưỡng trưởng' then 2 when 'Tổ trưởng' then 1 when 'Nhân viên' then 0 else -1 end
+ select case pos when 'PHỤ TRÁCH KSNK CÔNG TY' then 6 when 'Phó giám đốc' then 5 when 'Trưởng phòng' then 4 when 'Phó phòng' then 3 when 'Trưởng khoa' then 3 when 'Phó khoa' then 2 when 'Điều dưỡng trưởng' then 2 when 'Tổ trưởng' then 1 when 'Nhân viên' then 0 else -1 end
 $$;
 create or replace function public.nk_approval_scope(p public.cx_people,k text)
 returns text language sql stable set search_path=public as $$

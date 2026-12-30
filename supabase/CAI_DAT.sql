@@ -1,5 +1,5 @@
 begin;
--- Chỉ dùng cho dự án Đa khoa đã kiểm tra trước khi cài mới.
+-- Chỉ dùng cho dự án quản lý công việc bệnh viện đã kiểm tra trước khi cài mới.
 -- Nếu đã có đối tượng nghiệp vụ, dừng toàn bộ giao dịch để bảo toàn dữ liệu.
 do $$ begin
  if exists (
@@ -33,7 +33,7 @@ alter table ksnk_legacy_rows enable row level security;
 
 create table if not exists ksnk_settings(
  id integer primary key default 1 check(id=1),
- hospital_name text not null default 'BỆNH VIỆN 115',
+ hospital_name text not null default 'CT BỆNH VIỆN 115',
  password_hash text,
  updated_at timestamptz not null default now()
 );
@@ -66,7 +66,7 @@ create table if not exists public.ksnk_legacy_rows(
 
 create table if not exists public.ksnk_settings(
   id integer primary key default 1 check(id=1),
-  hospital_name text not null default 'BỆNH VIỆN 115',
+  hospital_name text not null default 'CT BỆNH VIỆN 115',
   password_hash text,
   updated_at timestamptz not null default now()
 );
@@ -92,7 +92,7 @@ alter table public.ksnk_settings enable row level security;
 alter table public.ksnk_evidence enable row level security;
 
 insert into public.ksnk_settings(id,hospital_name)
-values(1,'BỆNH VIỆN ĐA KHOA 115 NGHỆ AN')
+values(1,'CT BỆNH VIỆN 115')
 on conflict (id) do nothing;
 
 insert into storage.buckets(id,name,public)
@@ -281,9 +281,9 @@ create or replace function cx_key(v text) returns text language sql immutable as
 $$;
 create or replace function cx_source_unit(d jsonb) returns text language sql immutable as $$
  select case cx_key(coalesce(nullif(d->>'unitId',''),nullif(d->>'Đơn vị',''),d->>'Bệnh viện'))
- when '' then 'general' when 'general' then 'general' when 'đa khoa' then 'general'
+ when '' then 'general' when 'general' then 'general' when 'đa khoa' then 'general' when 'ct bệnh viện 115' then 'general'
  when 'bệnh viện đa khoa 115 nghệ an' then 'general'
- 
+
  when 'company' then 'company' when 'tổng công ty' then 'company'
  when 'công ty cổ phần bệnh viện 115 nghệ an' then 'company' end
 $$;
@@ -410,7 +410,7 @@ begin
 end $$;
 revoke all on function cx_confirm_role(bigint,text,text,boolean,bigint) from public,anon,authenticated;
 grant execute on function cx_confirm_role(bigint,text,text,boolean,bigint) to service_role;
--- Bảng công việc chung cho sổ Đa khoa và CONNECT.
+-- Bảng công việc chung cho sổ CT BỆNH VIỆN 115 và CONNECT.
 alter table cx_people add column if not exists pending_login boolean not null default false;
 alter table cx_threads add column if not exists source_row bigint;
 alter table cx_threads add column if not exists legacy_id_is_connect boolean not null default false;
@@ -516,8 +516,8 @@ begin
  perform cx_refresh_native(new,old);
  else perform cx_import_work(new);end if;
  if tg_op='INSERT' or new.data is distinct from old.data then
- perform cx_append(t.id,null,case when tg_op='UPDATE' then 'Phiếu đã được cập nhật trong hệ thống Đa khoa.'
- when t.kind='task' then 'Có giao việc mới từ hệ thống Đa khoa.' else 'Có nhắc việc mới từ hệ thống Đa khoa.' end,
+ perform cx_append(t.id,null,case when tg_op='UPDATE' then 'Phiếu đã được cập nhật trong hệ thống CT BỆNH VIỆN 115.'
+ when t.kind='task' then 'Có giao việc mới từ hệ thống CT BỆNH VIỆN 115.' else 'Có nhắc việc mới từ hệ thống CT BỆNH VIỆN 115.' end,
  '[]',gen_random_uuid()) from cx_threads t where t.source_row=new.id;
  end if;
  end if;
@@ -588,11 +588,11 @@ language sql stable as $$
 $$;
 
 -- Announce outstanding records once on installation, preserving prior reads.
-select cx_append(t.id,null,'Đã đồng bộ phiếu đang theo dõi từ hệ thống Đa khoa.','[]',t.id)
+select cx_append(t.id,null,'Đã đồng bộ phiếu đang theo dõi từ hệ thống CT BỆNH VIỆN 115.','[]',t.id)
 from cx_threads t where t.source_row is not null and not t.legacy_id_is_connect and t.status<>'Hoàn thành'
 and cardinality(t.units)>0 and t.seq=0;
 -- Nâng cấp từ bản đã có cong_viec_chung.sql.
-update cx_people set unit='general',name=case when name='Quản trị Tổng công ty' then 'Quản trị Bệnh viện Đa khoa' else name end,version=gen_random_uuid()
+update cx_people set unit='general',name=case when name='Quản trị Tổng công ty' then 'Quản trị CT BỆNH VIỆN 115' else name end,version=gen_random_uuid()
 where username='admin' and admin and unit='company' and staff_code is null;
 
 create or replace view nk_legacy_rows with (security_invoker=true) as
@@ -1745,7 +1745,7 @@ $function$;
 create or replace function public.nk_approval_position(p public.cx_people)
 returns text language sql stable set search_path=public as $$
  select case translate(regexp_replace(normalize(public.cx_key(coalesce(nullif(r.data->>'Chức vụ',''),r.data->>'Chức danh','')),NFD),U&'[\0300-\036f]','','g'),'đ','d')
- when 'truong khoa' then 'Trưởng khoa' when 'pho khoa' then 'Phó khoa'
+ when 'phu trach ksnk cong ty' then 'PHỤ TRÁCH KSNK CÔNG TY' when 'pho giam doc' then 'Phó giám đốc' when 'truong phong' then 'Trưởng phòng' when 'pho phong' then 'Phó phòng' when 'truong khoa' then 'Trưởng khoa' when 'pho khoa' then 'Phó khoa'
  when 'dieu duong truong' then 'Điều dưỡng trưởng' when 'dd truong' then 'Điều dưỡng trưởng'
  when 'to truong' then 'Tổ trưởng' when 'to truong bo phan' then 'Tổ trưởng'
  when 'nhan vien' then 'Nhân viên' when 'nv' then 'Nhân viên'
@@ -1762,7 +1762,7 @@ returns text language sql stable set search_path=public as $$
 $$;
 create or replace function public.nk_approval_rank(pos text)
 returns integer language sql immutable set search_path=public as $$
- select case pos when 'Trưởng khoa' then 3 when 'Phó khoa' then 2 when 'Điều dưỡng trưởng' then 2 when 'Tổ trưởng' then 1 when 'Nhân viên' then 0 else -1 end
+ select case pos when 'PHỤ TRÁCH KSNK CÔNG TY' then 6 when 'Phó giám đốc' then 5 when 'Trưởng phòng' then 4 when 'Phó phòng' then 3 when 'Trưởng khoa' then 3 when 'Phó khoa' then 2 when 'Điều dưỡng trưởng' then 2 when 'Tổ trưởng' then 1 when 'Nhân viên' then 0 else -1 end
 $$;
 create or replace function public.nk_approval_scope(p public.cx_people,k text)
 returns text language sql stable set search_path=public as $$
@@ -1904,7 +1904,7 @@ grant execute on function public.nk_approval_position(public.cx_people),public.n
 create or replace function public.nk_approval_position(p public.cx_people)
 returns text language sql stable set search_path=public as $$
  select case translate(regexp_replace(normalize(public.cx_key(coalesce(nullif(r.data->>'Chức vụ',''),r.data->>'Chức danh','')),NFD),U&'[\0300-\036f]','','g'),'đ','d')
- when 'truong khoa' then 'Trưởng khoa' when 'pho khoa' then 'Phó khoa'
+ when 'phu trach ksnk cong ty' then 'PHỤ TRÁCH KSNK CÔNG TY' when 'pho giam doc' then 'Phó giám đốc' when 'truong phong' then 'Trưởng phòng' when 'pho phong' then 'Phó phòng' when 'truong khoa' then 'Trưởng khoa' when 'pho khoa' then 'Phó khoa'
  when 'dieu duong truong' then 'Điều dưỡng trưởng' when 'dd truong' then 'Điều dưỡng trưởng'
  when 'to truong' then 'Tổ trưởng' when 'to truong bo phan' then 'Tổ trưởng'
  when 'nhan vien' then 'Nhân viên' when 'nv' then 'Nhân viên'
@@ -2619,8 +2619,8 @@ begin
   where s.source_id=new.id and s.copies=1 and p.active and not p.admin
   for update of p loop
   position_name:=public.nk_approval_position(employee);
-  expected_role:=case position_name when 'Trưởng khoa' then 'chief' when 'Điều dưỡng trưởng' then 'head_nurse'
-   when 'Phó khoa' then 'deputy' when 'Tổ trưởng' then 'team' else 'staff' end;
+  expected_role:=case position_name when 'PHỤ TRÁCH KSNK CÔNG TY' then 'chief' when 'Phó giám đốc' then 'deputy'
+   when 'Trưởng khoa' then 'team' when 'Phó khoa' then 'team' when 'Trưởng phòng' then 'team' when 'Phó phòng' then 'team' when 'Điều dưỡng trưởng' then 'team' when 'Tổ trưởng' then 'team' else 'staff' end;
   previous_role:=coalesce(employee.position_policy,case when employee.legacy_operator then 'chief'
    when employee.team_lead then 'team' else 'staff' end);
   if expected_role<>previous_role then
@@ -2688,7 +2688,7 @@ CREATE OR REPLACE FUNCTION public.nk_approval_rank(pos text)
  IMMUTABLE
  SET search_path TO 'public'
 AS $function$
- select case pos when 'Trưởng khoa' then 4 when 'Phó khoa' then 3 when 'Điều dưỡng trưởng' then 2 when 'Tổ trưởng' then 1 when 'Nhân viên' then 0 else -1 end
+ select case pos when 'PHỤ TRÁCH KSNK CÔNG TY' then 6 when 'Phó giám đốc' then 5 when 'Trưởng phòng' then 4 when 'Phó phòng' then 3 when 'Trưởng khoa' then 4 when 'Phó khoa' then 3 when 'Điều dưỡng trưởng' then 2 when 'Tổ trưởng' then 1 when 'Nhân viên' then 0 else -1 end
 $function$;
 
 

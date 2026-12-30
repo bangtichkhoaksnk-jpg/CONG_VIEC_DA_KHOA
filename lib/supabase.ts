@@ -22,7 +22,7 @@ function configuredUrl(){
 
 export function effectiveSupabaseUrl(){
  const url=configuredUrl()||DEFAULT_SUPABASE_URL;
- if(url.replace(/\/$/,'')!==DEFAULT_SUPABASE_URL)throw new Error('SUPABASE_URL phải trỏ tới dự án Đa khoa.');
+ if(url.replace(/\/$/,'')!==DEFAULT_SUPABASE_URL)throw new Error('SUPABASE_URL phải trỏ tới dự án quản lý công việc bệnh viện.');
  return DEFAULT_SUPABASE_URL;
 }
 
@@ -42,8 +42,8 @@ export function supabaseConfigInfo(){
 function normalizedServerKeys(){
  const publicKey=normalize(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
  const rawKeys=[
-  process.env.SUPABASE_SERVICE_ROLE_KEY,
   process.env.SUPABASE_SECRET_KEY,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
   process.env.SUPABASE_SERVICE_KEY,
   process.env.SUPABASE_ADMIN_KEY
  ]
@@ -55,6 +55,7 @@ function normalizedServerKeys(){
   if(parts.length===3){
    try{
     const payload=JSON.parse(Buffer.from(parts[1],'base64url').toString());
+    if(payload?.ref&&payload.ref!==DEFAULT_SUPABASE_PROJECT_REF)return false;
     if(payload?.role==='anon')return false;
    }catch{}
   }

@@ -17,7 +17,7 @@ function saveBlob(blob:Blob,name:string){
 function calendar(r:Row){
  const field=(s:string)=>s.replace(/\\/g,'\\\\').replace(/[;,]/g,x=>'\\'+x).replace(/\r?\n|\r/g,'\\n')
  const stamp=(s:string)=>new Date(s).toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z')
- saveBlob(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//KSNK 115//VI','BEGIN:VEVENT','UID:'+r.id+'@ksnk115','SEQUENCE:'+r.rev,'DTSTAMP:'+stamp(new Date().toISOString()),'DTSTART:'+stamp(r.starts),'DTEND:'+stamp(r.ends),'SUMMARY:'+field(r.title),'LOCATION:'+field(r.info.location||''),'DESCRIPTION:'+field(r.detail),...(r.info.alarm?['BEGIN:VALARM','TRIGGER:-PT'+r.info.alarm+'M','ACTION:DISPLAY','DESCRIPTION:Nhắc họp','END:VALARM']:[]),'END:VEVENT','END:VCALENDAR',''].join('\r\n')],{type:'text/calendar'}),'Lich-hop.ics')
+ saveBlob(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//BV 115//VI','BEGIN:VEVENT','UID:'+r.id+'@ksnk115','SEQUENCE:'+r.rev,'DTSTAMP:'+stamp(new Date().toISOString()),'DTSTART:'+stamp(r.starts),'DTEND:'+stamp(r.ends),'SUMMARY:'+field(r.title),'LOCATION:'+field(r.info.location||''),'DESCRIPTION:'+field(r.detail),...(r.info.alarm?['BEGIN:VALARM','TRIGGER:-PT'+r.info.alarm+'M','ACTION:DISPLAY','DESCRIPTION:Nhắc họp','END:VALARM']:[]),'END:VEVENT','END:VCALENDAR',''].join('\r\n')],{type:'text/calendar'}),'Lich-hop.ics')
 }
 export default function Resources({meeting,who}:{meeting:boolean;who:string}){
  const [people,setPeople]=useState<Person[]>([]),[items,set]=useState<Row[]>([]),[error,warn]=useState(''),[busy,lock]=useState(false),[loading,wait]=useState(true)
@@ -87,8 +87,8 @@ export default function Resources({meeting,who}:{meeting:boolean;who:string}){
  const shown=grid?items.filter(r=>!focus||+new Date(r.starts)<+midnight(add(focus,1))&&+new Date(r.ends)>+midnight(focus)):items.slice(0,50)
  const selected=others.filter(p=>norm(p.name+' '+p.department).includes(norm(q)))
  return <main className="hub">
- <nav><a href="/da-khoa"><ArrowLeft/> Tổng quan</a><a aria-current={meeting} href="?work=meeting"><CalendarDays/> Lịch họp</a><a aria-current={!meeting} href="?work=document"><Files/> Kho tài liệu</a></nav>
- <header><div><small>ĐA KHOA 115 · KSNK</small><h1>{meeting?'Lịch họp':'Kho tài liệu'}</h1><p>{meeting?'Giờ Việt Nam · Lịch của tôi và các cuộc họp được mời':'Tệp và liên kết được chia sẻ với tôi hoặc do tôi quản lý'}</p></div>
+ <nav><a href="/benh-vien"><ArrowLeft/> Tổng quan</a><a aria-current={meeting} href="?work=meeting"><CalendarDays/> Lịch họp</a><a aria-current={!meeting} href="?work=document"><Files/> Kho tài liệu</a></nav>
+ <header><div><small>CT BỆNH VIỆN 115</small><h1>{meeting?'Lịch họp':'Kho tài liệu'}</h1><p>{meeting?'Giờ Việt Nam · Lịch của tôi và các cuộc họp được mời':'Tệp và liên kết được chia sẻ với tôi hoặc do tôi quản lý'}</p></div>
  {!trash&&!minutes&&<button className="primary" onClick={()=>begin()}><Plus/>{meeting?'Đặt lịch họp':'Thêm tài liệu'}</button>}</header>
  <div className="hub-tools"><label><Search/><input type="search" placeholder="Tìm tiêu đề, nội dung…" value={term} onChange={e=>{reset();find(e.target.value)}}/></label>
  {meeting&&!trash&&['Tháng','Tuần','Danh sách'].map(v=><button key={v} aria-pressed={v===view} onClick={()=>{reset();mode(v)}}>{v}</button>)}
@@ -115,7 +115,7 @@ export default function Resources({meeting,who}:{meeting:boolean;who:string}){
  <div className="hub-tools">{!trash&&<>
  {meetingItem&&<><button onClick={()=>calendar(r)}>Thêm vào lịch cá nhân</button>
  {!mine&&Object.entries(replies).map(([reply,label])=><button key={reply} aria-pressed={reply===(x.replies?.[who]||'pending')} disabled={busy} onClick={()=>run(async()=>patch(await request({op:'reply',id:r.id,rev:r.rev,reply})))}>{label}</button>)}
- {mine&&<button onClick={()=>{sessionStorage.setItem('meeting-task-'+who,JSON.stringify({id:r.id}));location.href='/da-khoa?work=task'}}>Giao việc sau họp</button>}</>}
+ {mine&&<button onClick={()=>{sessionStorage.setItem('meeting-task-'+who,JSON.stringify({id:r.id}));location.href='/benh-vien?work=task'}}>Giao việc sau họp</button>}</>}
  {!meetingItem&&/^https:\/\//i.test(r.detail)&&<a href={r.detail} target="_blank" rel="noreferrer">Mở liên kết ↗</a>}
  {x.hasFile&&<>{/\.(pdf|png|jpe?g)$/i.test(x.filename)&&<button onClick={()=>file(r,undefined,x.filename,true)}>Xem trước</button>}<button onClick={()=>file(r)}>Tải tệp</button></>}
  {mine&&<button onClick={()=>begin(r)}>{meetingItem?'Sửa / Ghi biên bản':'Sửa / Thay tệp'}</button>}
@@ -152,7 +152,7 @@ export default function Resources({meeting,who}:{meeting:boolean;who:string}){
  <input type="search" placeholder="Tìm tên hoặc tổ…" value={q} onChange={e=>search(e.target.value)}/>
  <div className="hub-tools">{['',...new Set(others.map(p=>p.department).filter(Boolean))].map(team=>{
  const ids=others.filter(p=>!team||p.department===team).map(p=>p.id)
- return <button key={team} type="button" aria-pressed={ids.every(id=>guests.includes(id))} onClick={()=>group(ids)}>{team||'Toàn khoa'}</button>})}</div>
+ return <button key={team} type="button" aria-pressed={ids.every(id=>guests.includes(id))} onClick={()=>group(ids)}>{team||'Toàn viện'}</button>})}</div>
  <div className="roster">{selected.map(p=><label key={p.id}><input type="checkbox" checked={guests.includes(p.id)} onChange={()=>group([p.id])}/>{p.name} · {p.department}</label>)}</div></>)}
  {kind==='meeting'&&<label>Khách ngoài hệ thống · chỉ ghi danh<textarea name="external" maxLength={1800} placeholder="Họ tên, đơn vị, vai trò" defaultValue={draft.info?.external}/></label>}</section>}
  <label>Tài liệu đính kèm · tối đa 3 MB<input type="file" name="file" accept=".docx,.xlsx,.pptx,.pdf,.jpg,.jpeg,.png"/></label>

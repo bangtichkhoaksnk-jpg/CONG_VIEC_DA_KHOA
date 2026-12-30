@@ -11,7 +11,7 @@ export default async function Departments({
 }) {
   const { report } = await searchParams
   const user = await actor()
-  if (!user?.admin) redirect('/da-khoa')
+  if (!user?.admin) redirect('/benh-vien')
   return (
     <UtilityShell
       section="departments"

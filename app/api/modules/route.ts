@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import {budgetLevel,measured} from '../../../lib/cpu-budget'
 import {validatedRead} from '../../../lib/read-cache'
 import {staffPosition,staffEmploymentStatus} from '../../../lib/staff-roles';
-import {ksnkDepartment,activeDepartment} from '../../../lib/department-catalog';
+import {hospitalDepartment,activeDepartment} from '../../../lib/department-catalog';
 import {defaults as matrixDefaults,colors as matrixColors,levels as matrixLevels,type Scale} from '../../../lib/matrix';
 import {reportHero,heroFocus,validTemplate} from '../../../lib/report-template';
 import {requireManagerEvaluation,evaluationCompletesTask,effectiveTaskCompleted} from '../../../lib/task-evaluation';
@@ -34,7 +34,7 @@ const VIOLATION_STATUSES=['Chưa xử lý','Đang xử lý','Đã xử lý','Đ�
 const VIOLATION_ERROR_LEVELS=['Nhắc nhở','Nhẹ','Trung bình','Nặng'];
 const VIOLATION_ERROR_STATUSES=['Hoạt động','Không hoạt động'];
 const ISSUE_STATUSES=['CHƯA KHẮC PHỤC','ĐANG XỬ LÝ','ĐÃ KHẮC PHỤC','QUÁ HẠN'];
-const MANAGER_POSITION_WORDS=['truong khoa','pho khoa','truong bo phan','pho bo phan','to truong','pho to truong','truong nhom','pho nhom','quan ly','giam doc','pho giam doc','giam sat','manager','supervisor','leader'];
+const MANAGER_POSITION_WORDS=['truong phong','pho phong','truong khoa','pho khoa','truong bo phan','pho bo phan','to truong','pho to truong','truong nhom','pho nhom','quan ly','phu trach ksnk cong ty','pho giam doc','giam sat','manager','supervisor','leader'];
 const S={
  staff:'DM_NHANVIEN',departments:'DM_BOPHAN',tasks:'GIAO VIỆC',reminders:'NHAC_VIEC_GHI_CHU',
  violations:'THEODOI_VIPHAM',errors:'DM_LOI',violationSummary:'TONG_HOP_VI_PHAM',violationSummaryLegacy:'tong_hop',
@@ -170,7 +170,7 @@ async function checklistPage(f:Filters,hospitalOnly:boolean,ids?:Set<string>):Pr
 
 function hospitalRow(row:LegacyRow){
  const unit=norm(row.data?.unitId||row.data?.['Đơn vị']||row.data?.['Bệnh viện']);
- return !unit||['general','da khoa','benh vien da khoa 115 nghe an'].includes(unit);
+ return !unit||['general','ct benh vien 115','da khoa','benh vien da khoa 115 nghe an'].includes(unit);
 }
 
 function formIndex(forms:AnyRecord[]){
@@ -225,7 +225,7 @@ function departmentOptions(catalogRows:LegacyRow[],staff:AnyRecord[]){
  const catalog=catalogRows.map(row=>({name:pick(row.data,['Tên bộ phận','Tên','Bộ phận']),status:pick(row.data,['Trạng thái'])||'Hoạt động'})).filter(x=>x.name);
  const known=new Set(catalog.map(row=>norm(row.name)));
  const names=[...catalog.filter(row=>activeDepartment(row.status)).map(row=>row.name),...staff.map(row=>text(row.department)).filter(name=>!known.has(norm(name)))];
- return [...new Set(names.filter(ksnkDepartment))].sort((a,b)=>a.localeCompare(b,'vi'));
+ return [...new Set(names.filter(hospitalDepartment))].sort((a,b)=>a.localeCompare(b,'vi'));
 }
 function task(row:LegacyRow,map?:Map<string,string>,staffDirectory:AnyRecord[]=[]){
  const d=row.data;
@@ -762,7 +762,7 @@ async function attachWorkObservers(viewer:NonNullable<Awaited<ReturnType<typeof 
  if(module==='reminders'){
   const roster=getStaff(await readSheet(S.staff,true)).filter(p=>staffEmploymentStatus(p.status)==='Đang làm việc');
   result.reminderRecipients=creation!=='none'||editing!=='none'?roster.filter(p=>p.name&&roster.filter(q=>same(q.name,p.name)).length===1).map(p=>({name:p.name,department:p.department,position:p.position})):[];
-  result.observerDirectory=creation!=='none'||editing!=='none'?directory.filter(p=>['Trưởng khoa','Phó khoa','Điều dưỡng trưởng','Tổ trưởng'].includes(p.position)):[];
+  result.observerDirectory=creation!=='none'||editing!=='none'?directory.filter(p=>['PHỤ TRÁCH KSNK CÔNG TY','Phó giám đốc','Trưởng phòng','Phó phòng','Trưởng khoa','Phó khoa','Điều dưỡng trưởng','Tổ trưởng'].includes(p.position)):[];
  }else result.observerDirectory=creation==='team'||creation==='hospital'||editing==='team'||editing==='hospital'?directory:[];
  if(!ids.length)return;
  const {data,error}=await db().from('cx_threads').select('source_row,owner_id,observers').in('source_row',ids).eq('units','{general}');if(error)throw error;
@@ -829,7 +829,7 @@ async function saveModule(req:Request){const user=await actor();if(!user)return 
   if(granted==='none')return NextResponse.json({ok:false,error:'Chưa được cấp quyền '+action+' phiếu giám sát.'},{status:403});
   const previous=rowNo>0?await readRow(S.checklists,rowNo):null;
   if(rowNo>0&&!previous)return NextResponse.json({ok:false,error:'Không tìm thấy phiếu giám sát.'},{status:404});
-  if(previous&&!['','general','da khoa','benh vien da khoa 115 nghe an'].includes(norm(previous.data?.unitId||previous.data?.['Đơn vị']||previous.data?.['Bệnh viện'])))
+  if(previous&&!['','general','ct benh vien 115','da khoa','benh vien da khoa 115 nghe an'].includes(norm(previous.data?.unitId||previous.data?.['Đơn vị']||previous.data?.['Bệnh viện'])))
    return NextResponse.json({ok:false,error:'Phiếu thuộc bệnh viện khác.'},{status:403});
   const input=(body.data&&typeof body.data==='object'?body.data:body) as AnyRecord;
   const old=previous?.data;
@@ -1077,7 +1077,7 @@ async function saveModule(req:Request){const user=await actor();if(!user)return 
  if(moduleName==='plans'&&op==='carry'){const sheet=sheetFor('plans',body);const row=await readRow(sheet,Number(body.row_no));if(!row)throw new Error('Không tìm thấy kế hoạch cần chuyển tiếp.');const old=plan(row,text(body.type).toUpperCase()||'TUẦN');const next=carryDates(old.fromDate,old.toDate,old.type);await saveRow(sheet,row.row_no,{...row.data,'Trạng thái':'CHUYỂN TIẾP','Kỳ chuyển tiếp':old.type==='THÁNG'?'THÁNG SAU':'TUẦN SAU'});const newId=old.type==='THÁNG'?`KHM${Date.now()}`:`KHT${Date.now()}`;const newRow=await saveRow(sheet,undefined,{...row.data,'Mã KH':newId,'Từ ngày':next.from,'Đến ngày':next.to,'Trạng thái':'CHƯA BẮT ĐẦU','Kết quả':'','Ngày hoàn thành':'','Mã kế hoạch gốc':old.rootId||old.id,'Kỳ chuyển tiếp':old.type==='THÁNG'?'THÁNG SAU':'TUẦN SAU'});return NextResponse.json({ok:true,row_no:newRow,id:newId});}
  if(moduleName==='kpi'&&op==='save_report'){const scope=await featureScope(user,'kpi','edit');const dept=text(body.department||user.team_department||user.department);if(!inFeatureScope(user,scope,dept,user.staff_code,body.person||user.name))return NextResponse.json({ok:false,error:'Không được lưu KPI ngoài phạm vi.'},{status:403});if(scope!=='hospital'&&(!managesDepartment(user,dept)||scope==='self'&&body.person&&!same(body.person,user.name)))return NextResponse.json({ok:false,error:'Không được xuất kỳ KPI ngoài phạm vi.'},{status:403});const allStaff=getStaff(await readSheet(S.staff));const result=await buildKpi({from:text(body.fromDate),to:text(body.toDate),department:dept,person:scope==='self'?user.name:text(body.person)},allStaff,[],staffMap(allStaff));const rows=result.rows as AnyRecord[];if(!rows.length)throw new Error('Không có dữ liệu KPI phù hợp để lưu.');const snapshotId=`KPI-${Date.now()}`;const savedAt=new Date().toISOString();for(const x of rows)await saveRow(S.kpi,undefined,canonical('kpi',{...x,fromDate:body.fromDate,toDate:body.toDate,snapshotId,savedAt}));return NextResponse.json({ok:true,savedCount:rows.length,snapshotId,savedAt});}
  if(moduleName==='feedback'&&(op==='save_feedback'||op==='save')){const scope=await featureScope(user,'kpi','edit');if(!inFeatureScope(user,scope,body.department,undefined,body.person))return NextResponse.json({ok:false,error:'Phản hồi KPI ngoài phạm vi cấp quyền.'},{status:403});const rows=await readSheet(S.kpiFeedback);const found=rows.find(r=>same(pick(r.data,['Từ ngày']),body.from)&&same(pick(r.data,['Đến ngày']),body.to)&&same(pick(r.data,['Bộ phận']),body.department)&&same(pick(r.data,['Nhân viên']),body.person));const rowNo=await saveRow(S.kpiFeedback,found?.row_no,canonical('feedback',body));return NextResponse.json({ok:true,row_no:rowNo});}
- if(moduleName==='rule'&&op==='save_rules'){if(!user.admin)return NextResponse.json({ok:false,error:'Chỉ quản trị viên được thay đổi quy tắc KPI toàn khoa.'},{status:403});const rows=Array.isArray(body.rows)?body.rows as AnyRecord[]:[];if(!rows.length)throw new Error('Phải có ít nhất một mức xếp loại KPI.');if(rows.some(row=>!text(row.min).trim()||!text(row.max).trim()||!text(row.ranking).trim()))throw new Error('Vui lòng nhập tên xếp loại, Từ điểm và Đến điểm.');const normalized:AnyRecord[]=rows.map((row,index)=>({...row,order:Number(row.order)||index+1,min:Number(row.min),max:Number(row.max)}));if(normalized.some(row=>!text(row.ranking)||!Number.isFinite(row.min)||!Number.isFinite(row.max)||row.max<row.min))throw new Error('Mỗi mức KPI phải có tên và khoảng điểm hợp lệ.');const sorted:AnyRecord[]=normalized.slice().sort((a,b)=>a.min-b.min);for(let index=1;index<sorted.length;index++){if(sorted[index].min<=sorted[index-1].max)throw new Error(`Khoảng điểm KPI bị chồng lấn giữa “${sorted[index-1].ranking}” và “${sorted[index].ranking}”.`);}const existing=await readSheet(S.kpiRules);const keep=new Set(normalized.map(row=>Number(row.row_no)).filter(row=>Number.isFinite(row)&&row>0));for(const old of existing){if(!keep.has(old.row_no)){const {error}=await db().from('nk_legacy_rows').delete().eq('sheet_name',S.kpiRules).eq('row_no',old.row_no);if(error)throw error;}}for(const x of normalized)await saveRow(S.kpiRules,Number(x.row_no)||undefined,canonical('rule',x));return NextResponse.json({ok:true,savedCount:normalized.length});}
+ if(moduleName==='rule'&&op==='save_rules'){if(!user.admin)return NextResponse.json({ok:false,error:'Chỉ quản trị viên được thay đổi quy tắc KPI toàn viện.'},{status:403});const rows=Array.isArray(body.rows)?body.rows as AnyRecord[]:[];if(!rows.length)throw new Error('Phải có ít nhất một mức xếp loại KPI.');if(rows.some(row=>!text(row.min).trim()||!text(row.max).trim()||!text(row.ranking).trim()))throw new Error('Vui lòng nhập tên xếp loại, Từ điểm và Đến điểm.');const normalized:AnyRecord[]=rows.map((row,index)=>({...row,order:Number(row.order)||index+1,min:Number(row.min),max:Number(row.max)}));if(normalized.some(row=>!text(row.ranking)||!Number.isFinite(row.min)||!Number.isFinite(row.max)||row.max<row.min))throw new Error('Mỗi mức KPI phải có tên và khoảng điểm hợp lệ.');const sorted:AnyRecord[]=normalized.slice().sort((a,b)=>a.min-b.min);for(let index=1;index<sorted.length;index++){if(sorted[index].min<=sorted[index-1].max)throw new Error(`Khoảng điểm KPI bị chồng lấn giữa “${sorted[index-1].ranking}” và “${sorted[index].ranking}”.`);}const existing=await readSheet(S.kpiRules);const keep=new Set(normalized.map(row=>Number(row.row_no)).filter(row=>Number.isFinite(row)&&row>0));for(const old of existing){if(!keep.has(old.row_no)){const {error}=await db().from('nk_legacy_rows').delete().eq('sheet_name',S.kpiRules).eq('row_no',old.row_no);if(error)throw error;}}for(const x of normalized)await saveRow(S.kpiRules,Number(x.row_no)||undefined,canonical('rule',x));return NextResponse.json({ok:true,savedCount:normalized.length});}
  const sheet=sheetFor(moduleName,body);if(!sheet)throw new Error('Thiếu sheet phân hệ.');const data=canonical(moduleName,body);
  if(workRights){for(const key of ['Người lập phiếu','Người lập phiếu ID','Người giao/nhắc ID'])if(workRights.row.data[key]!==undefined)data[key]=workRights.row.data[key];}
  if((moduleName==='tasks'||moduleName==='reminders')&&body.__observersChanged===true){
@@ -1086,7 +1086,7 @@ async function saveModule(req:Request){const user=await actor();if(!user)return 
   if(!workCreateAllowed&&!(workRights?.canSave&&(workRights.owner||workRights.manager||workRights.teamLead)))return NextResponse.json({ok:false,error:'Chỉ người giao việc hoặc quản lý đúng phạm vi được thay đổi người theo dõi.'},{status:403});
   const raw=body.observerIds;if(!Array.isArray(raw)||raw.length>200||raw.some((id:unknown)=>typeof id!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)))return NextResponse.json({ok:false,error:'Danh sách người theo dõi không hợp lệ.'},{status:400});
   const selected=[...new Set<string>(raw)];const directory=await observerDirectory();
-  if(selected.some(id=>!directory.some(p=>p.id===id&&(moduleName!=='reminders'||['Trưởng khoa','Phó khoa','Điều dưỡng trưởng','Tổ trưởng'].includes(p.position)))))return NextResponse.json({ok:false,error:'Người theo dõi phải là nhân sự đang làm việc thuộc KSNK Đa khoa.'},{status:403});
+  if(selected.some(id=>!directory.some(p=>p.id===id&&(moduleName!=='reminders'||['PHỤ TRÁCH KSNK CÔNG TY','Phó giám đốc','Trưởng phòng','Phó phòng','Trưởng khoa','Phó khoa','Điều dưỡng trưởng','Tổ trưởng'].includes(p.position)))))return NextResponse.json({ok:false,error:'Người theo dõi phải là nhân sự đang làm việc thuộc Công việc bệnh viện.'},{status:403});
   data['Người theo dõi ID']=selected;
  }
  if(workRights){

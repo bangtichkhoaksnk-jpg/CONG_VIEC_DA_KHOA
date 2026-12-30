@@ -169,9 +169,9 @@ export default function ScreenReportExport({view='combined',remark='',series=[],
    const {default:PptxGenJS}=await import('pptxgenjs')
    const pptx=new PptxGenJS()
    design(pptx,theme)
-   pptx.author='Khoa Kiểm soát nhiễm khuẩn – Bệnh viện Đa khoa 115 Nghệ An'
+   pptx.author='Quản lý công việc bệnh viện – CT BỆNH VIỆN 115'
    pptx.subject='Báo cáo theo các mục và bộ lọc đang hiển thị'
-   pptx.title='Báo cáo giao ban KSNK – '+formatPeriod(period)
+   pptx.title='Báo cáo giao ban bệnh viện – '+formatPeriod(period)
    let pages=0,omitted=0,chartCount=0,photoCount=0
    let remainingPhotos=mode==='summary'?20:40
    const photoWarnings:string[]=[]
@@ -279,7 +279,7 @@ export default function ScreenReportExport({view='combined',remark='',series=[],
       'Giao ban tiếp theo · Đối chiếu kết quả khắc phục và minh chứng với từng tổ.']
     notes.forEach((v,i)=>write(conclusion,v,.9,2.4+i,11.5,.85,18,i===1&&overdue?RED:INK,i===1))
    }
-   const fileName='Bao-cao-KSNK-'+fileSafe(period)+'-'+theme+'-'+mode+'.pptx'
+   const fileName='Bao-cao-BV-'+fileSafe(period)+'-'+theme+'-'+mode+'.pptx'
    await pptx.writeFile({fileName})
    setNotice('Đã tạo '+pages+' slide, '+chartCount+' biểu đồ và '+photoCount+' ảnh minh chứng. '+
     (omitted?'Đã rút gọn '+omitted+' mục theo chế độ trình chiếu. ':'')+
@@ -293,7 +293,7 @@ export default function ScreenReportExport({view='combined',remark='',series=[],
     {(Object.keys(themes) as ThemeKey[]).map(key=>{
       const t=themes[key]
       return <button type="button" key={key} aria-pressed={theme===key} disabled={busy} onClick={()=>setTheme(key)}>
-       <span className="slide-swatch" style={{background:'#'+t.base}} aria-hidden="true">KSNK 115<i style={{background:'#'+t.glow}}/><i style={{background:'#'+t.pop}}/></span>
+       <span className="slide-swatch" style={{background:'#'+t.base}} aria-hidden="true">BV 115<i style={{background:'#'+t.glow}}/><i style={{background:'#'+t.pop}}/></span>
        {t.name}
       </button>
     })}
@@ -316,7 +316,7 @@ export default function ScreenReportExport({view='combined',remark='',series=[],
    <small className="export-hint">Khổ rộng 16:9 · Tối đa {mode==='summary'?'12 dòng mỗi mục và 20 ảnh':'40 ảnh, đầy đủ các dòng của bảng hiển thị'}.{mode==='summary'&&!includeTables?' Không kèm bảng chi tiết.':''}</small>
    <div className="report-export-buttons"><button type="button" className="edit-btn" disabled={busy||!selectedIds.size} onClick={inspect}><Eye size={16}/>Xem trước và chọn ảnh</button><button type="button" className="add-btn" disabled={!canExport||busy||!selectedIds.size||!((includeOverview&&selectedIds.has('overview'))||includeCharts||includeTables||includePhotos||findings.length)} onClick={download}><Download size={16}/>{busy?'Đang tạo tệp…':'Tải PowerPoint (.pptx)'}</button></div>
   </div>
-  {preview&&<div className="report-export-preview"><div className="report-export-preview-head"><div><strong>Xem trước nội dung trình chiếu</strong><small>16:9 · {previewCharts.length-excludedCharts.length+(includeOverview&&selectedIds.has('overview')&&summary.taskTotal>0?1:0)+(includeCharts&&selectedIds.has('overview')?Math.ceil(progress.length/5):0)} biểu đồ · {previewPhotos.length-excludedPhotos.length} ảnh được chọn; xuất theo giới hạn và quyền hiện tại. Bản xem trước lấy dữ liệu đang hiển thị.</small></div><button type="button" className="filter-reset" onClick={()=>setPreview(false)}>Đóng</button></div><div className="report-export-preview-grid"><div className="report-export-slide-thumb" style={{background:'#'+themes[theme].base}}><b>Báo cáo giao ban KSNK</b><span>{formatPeriod(period)}</span><span>{scope}</span></div>{includeCharts&&selectedIds.has('overview')&&progress.length>0&&<div className="report-export-preview-card"><b>Tiến độ theo bộ phận</b><small>{progress.length} bộ phận · biểu đồ thanh</small></div>}{previewCharts.map(c=><label key={c.key} className="report-export-preview-card"><input type="checkbox" checked={!excludedCharts.includes(c.key)} disabled={busy} onChange={e=>setExcludedCharts(previous=>e.target.checked?previous.filter(k=>k!==c.key):[...previous,c.key])}/><b>{c.title}</b><img src={c.png} alt={c.title}/></label>)}{previewPhotos.map(p=><label key={p.url} className="report-export-preview-card"><input type="checkbox" checked={!excludedPhotos.includes(p.url)} disabled={busy} onChange={e=>setExcludedPhotos(previous=>e.target.checked?previous.filter(k=>k!==p.url):[...previous,p.url])}/><b>{p.title}</b><img src={p.url} alt={p.filename} loading="lazy" onError={e=>{e.currentTarget.style.display='none'}}/><small>{p.context}</small></label>)}</div></div>}
+  {preview&&<div className="report-export-preview"><div className="report-export-preview-head"><div><strong>Xem trước nội dung trình chiếu</strong><small>16:9 · {previewCharts.length-excludedCharts.length+(includeOverview&&selectedIds.has('overview')&&summary.taskTotal>0?1:0)+(includeCharts&&selectedIds.has('overview')?Math.ceil(progress.length/5):0)} biểu đồ · {previewPhotos.length-excludedPhotos.length} ảnh được chọn; xuất theo giới hạn và quyền hiện tại. Bản xem trước lấy dữ liệu đang hiển thị.</small></div><button type="button" className="filter-reset" onClick={()=>setPreview(false)}>Đóng</button></div><div className="report-export-preview-grid"><div className="report-export-slide-thumb" style={{background:'#'+themes[theme].base}}><b>Báo cáo giao ban bệnh viện</b><span>{formatPeriod(period)}</span><span>{scope}</span></div>{includeCharts&&selectedIds.has('overview')&&progress.length>0&&<div className="report-export-preview-card"><b>Tiến độ theo bộ phận</b><small>{progress.length} bộ phận · biểu đồ thanh</small></div>}{previewCharts.map(c=><label key={c.key} className="report-export-preview-card"><input type="checkbox" checked={!excludedCharts.includes(c.key)} disabled={busy} onChange={e=>setExcludedCharts(previous=>e.target.checked?previous.filter(k=>k!==c.key):[...previous,c.key])}/><b>{c.title}</b><img src={c.png} alt={c.title}/></label>)}{previewPhotos.map(p=><label key={p.url} className="report-export-preview-card"><input type="checkbox" checked={!excludedPhotos.includes(p.url)} disabled={busy} onChange={e=>setExcludedPhotos(previous=>e.target.checked?previous.filter(k=>k!==p.url):[...previous,p.url])}/><b>{p.title}</b><img src={p.url} alt={p.filename} loading="lazy" onError={e=>{e.currentTarget.style.display='none'}}/><small>{p.context}</small></label>)}</div></div>}
   {!canExport&&<p role="status">Chưa được cấp quyền xuất báo cáo. Quản trị viên có thể bật quyền trong Cài đặt → Phân quyền báo cáo.</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  </section>
 }

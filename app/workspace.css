@@ -88,7 +88,7 @@ body iframe.nk-workboard{width:100%;height:calc(100dvh - 64px);border:0;display:
 }
 @media(max-width:700px){
  .workspace-head .head-brand strong,.workspace-head .head-brand span{display:none}
- .head-brand:before{content:'KSNK 115';font-size:14px;font-weight:800;color:var(--brand);white-space:nowrap}
+ .head-brand:before{content:'BV 115';font-size:14px;font-weight:800;color:var(--brand);white-space:nowrap}
  .workspace-head .account{border:0;padding:0;margin-left:2px}
  .app-shell .app-header.workspace-head,.header-quick-actions{gap:1px}
  body .workspace-head .ksnk-chat-launch{display:none}

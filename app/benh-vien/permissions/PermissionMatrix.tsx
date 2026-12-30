@@ -6,7 +6,7 @@ type Action='view'|'create'|'edit'|'delete'|'approve'|'history'|'export'
 type Grants=Record<string,Partial<Record<Action,Scope>>>
 type Person={active:boolean;pending_login:boolean;hrPosition:string;policyName:string;id:string;name:string;username:string;department:string;staff_code:string|null;team_department:string|null;managed_departments?:string[]|null;team_lead:boolean;work_role_reviewed:boolean;legacy_operator:boolean;work_view:boolean;work_edit:boolean;can_approve_work?:boolean;version:string|null;overrides:Grants;effective:Grants;defaults:Grants}
 type Payload={people:Person[];features:Record<string,Action[]>;featureLabels:Record<string,string>;actionLabels:Record<Action,string>;history:Array<{changed_at:string;changed_by:string}>}
-const captions:Record<Scope,string>={none:'— Không',self:'Cá nhân',team:'Toàn tổ',hospital:'Toàn khoa'}
+const captions:Record<Scope,string>={none:'— Không',self:'Cá nhân',team:'Khoa/phòng phụ trách',hospital:'Toàn viện'}
 const rank:Record<Scope,number>={none:0,self:1,team:2,hospital:3}
 const tidy=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().trim()
 
@@ -100,19 +100,19 @@ export default function PermissionMatrix(){
  const activeCount=data?Object.entries(data.features).reduce((sum,[f,actions])=>sum+actions.filter(a=>chosen(f,a)!=='none').length,0):0
  return <section className="pmatrix">
   <div className="pmatrix-heading"><div><h2>MA TRẬN CẤP QUYỀN LINH ĐỘNG</h2>
-   <p>Chọn quyền cho từng chức năng và phạm vi. <b>Không cho phép</b> thu hồi quyền, <b>Cho phép</b> chọn phạm vi Cá nhân, Toàn tổ hoặc Toàn khoa.</p>
+   <p>Chọn quyền cho từng chức năng và phạm vi. <b>Không cho phép</b> thu hồi quyền, <b>Cho phép</b> chọn phạm vi Cá nhân, Khoa/phòng phụ trách hoặc Toàn viện.</p>
   </div><span className="pmatrix-counter">{activeCount} quyền có hiệu lực · {delegatedSummary.length} quyền mở rộng</span></div>
   <div className="pmatrix-filters">
    <label>Tìm theo họ tên, mã nhân viên, tài khoản, chức vụ, bộ phận<input type="search" autoComplete="off" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nhập từ khóa tìm nhân viên…"/></label>
    <label>Chọn nhân viên<select value={person} onChange={e=>choose(e.target.value)}><option value="">— Chọn nhân viên để cấp quyền —</option>{filtered.map(p=><option key={p.id} value={p.id}>{p.name} · {p.hrPosition} · {p.staff_code} · {p.department}{p.active?'':p.pending_login?' · Chờ kích hoạt':' · Đã khóa'}</option>)}{selected&&!filtered.some(p=>p.id===selected.id)&&<option value={selected.id}>{selected.name} (đang chọn)</option>}</select></label>
   </div>
-  {selected&&!selected.active&&<p>{selected.name} · {selected.pending_login?'Chờ kích hoạt':'Tài khoản đang khóa'}. <a target="_top" href={'/da-khoa?work=admin&employee='+encodeURIComponent(selected.id)}>Mở tài khoản nhân sự</a></p>}
+  {selected&&!selected.active&&<p>{selected.name} · {selected.pending_login?'Chờ kích hoạt':'Tài khoản đang khóa'}. <a target="_top" href={'/benh-vien?work=admin&employee='+encodeURIComponent(selected.id)}>Mở tài khoản nhân sự</a></p>}
   {selected?.active&&<>
    <p>Chức vụ nhân sự: <b>{selected.hrPosition}</b> · Chính sách quyền đang áp dụng: <b>{selected.policyName}</b> · Tài khoản CONNECT: <b>{selected.username}</b></p>
-   <p>Phê duyệt khi được chỉ định · {selected.effective?.tasks?.approve==='hospital'?'Toàn khoa':selected.effective?.tasks?.approve==='team'?'Bộ phận phụ trách · '+(selected.managed_departments?.join(', ')||selected.team_department||selected.department):'Chưa có quyền duyệt'} · <a target="_top" href={'/da-khoa?work=admin&employee='+encodeURIComponent(selected.id)}>Kiểm tra quyền tài khoản</a></p>
-   {tidy(selected.hrPosition)!==tidy(selected.policyName)&&<p role="alert" className="pmatrix-unsaved">Chức vụ và quyền nghiệp vụ chưa khớp. <a target="_top" href={'/da-khoa?work=admin&employee='+encodeURIComponent(selected.id)}>Kiểm tra tài khoản và xác nhận chức vụ</a>. Hệ thống không tự nâng quyền.</p>}
+   <p>Phê duyệt khi được chỉ định · {selected.effective?.tasks?.approve==='hospital'?'Toàn viện':selected.effective?.tasks?.approve==='team'?'Bộ phận phụ trách · '+(selected.managed_departments?.join(', ')||selected.team_department||selected.department):'Chưa có quyền duyệt'} · <a target="_top" href={'/benh-vien?work=admin&employee='+encodeURIComponent(selected.id)}>Kiểm tra quyền tài khoản</a></p>
+   {tidy(selected.hrPosition)!==tidy(selected.policyName)&&<p role="alert" className="pmatrix-unsaved">Chức vụ và quyền nghiệp vụ chưa khớp. <a target="_top" href={'/benh-vien?work=admin&employee='+encodeURIComponent(selected.id)}>Kiểm tra tài khoản và xác nhận chức vụ</a>. Hệ thống không tự nâng quyền.</p>}
    <div className="pmatrix-toolbar">
-    <div><b>Ủy quyền nhanh: Chỉ xem Toàn khoa</b><p>Áp dụng riêng cho phân hệ chọn dưới đây; giữ nguyên quyền Thêm, Sửa, Xóa, Phê duyệt và Xuất báo cáo.</p></div>
+    <div><b>Ủy quyền nhanh: Chỉ xem Toàn viện</b><p>Áp dụng riêng cho phân hệ chọn dưới đây; giữ nguyên quyền Thêm, Sửa, Xóa, Phê duyệt và Xuất báo cáo.</p></div>
     <div className="pmatrix-quick">
      <select id="pmatrixQuickFeature" aria-label="Phân hệ ủy quyền xem" defaultValue="reports">
       {Object.entries(data?.features||{}).filter(([,actions])=>actions.includes('view')).map(([key])=><option key={key} value={key}>{data?.featureLabels[key]||key}</option>)}
@@ -120,12 +120,12 @@ export default function PermissionMatrix(){
      <button type="button" disabled={saving} onClick={()=>{
        const element=document.getElementById('pmatrixQuickFeature') as HTMLSelectElement|null
        if(element)delegateReadOnly(element.value,'hospital')
-     }}>Cấp Xem Toàn khoa</button>
+     }}>Cấp Xem Toàn viện</button>
     </div>
    </div>
    {delegatedSummary.length>0&&<div className="pmatrix-impact"><b>Quyền mở rộng so với mặc định ({delegatedSummary.length}):</b> {delegatedSummary.map(item=>[data?.featureLabels[item.feature],data?.actionLabels[item.action],captions[item.scope]].join(' · ')).join(' | ')}</div>}
-   <div className="pmatrix-profile"><span><b>{selected.name}</b> · {selected.department} {selected.team_lead&&'· Tổ '+(selected.managed_departments?.length?selected.managed_departments.join(' · '):selected.team_department||selected.department)}</span><span>Ủy quyền linh động tối đa: <b>Toàn khoa</b> (riêng từng chức năng)</span></div>
-   <p className="pmatrix-legend">Mỗi ô chọn <b>Không cho phép</b> hoặc <b>Cho phép trong phạm vi</b>. Các ô xám là chức năng chưa có nghiệp vụ tương ứng. Kể cả Nhân viên cũng có thể được quản trị viên ủy quyền Toàn tổ hoặc Toàn khoa theo từng quyền. Xem là quyền nền tảng của các quyền thao tác khác.</p>
+   <div className="pmatrix-profile"><span><b>{selected.name}</b> · {selected.department} {selected.team_lead&&'· Tổ '+(selected.managed_departments?.length?selected.managed_departments.join(' · '):selected.team_department||selected.department)}</span><span>Ủy quyền linh động tối đa: <b>Toàn viện</b> (riêng từng chức năng)</span></div>
+   <p className="pmatrix-legend">Mỗi ô chọn <b>Không cho phép</b> hoặc <b>Cho phép trong phạm vi</b>. Các ô xám là chức năng chưa có nghiệp vụ tương ứng. Kể cả Nhân viên cũng có thể được quản trị viên ủy quyền Khoa/phòng phụ trách hoặc Toàn viện theo từng quyền. Xem là quyền nền tảng của các quyền thao tác khác.</p>
    {groups.map(group=><details key={group.name} className="pmatrix-group" open>
     <summary>{group.name}<span>{group.features.length} phân hệ</span></summary>
     <div className="pmatrix-scroller"><table><thead><tr><th>Phân hệ / chức năng</th>{allActions.map(a=><th key={a}>{data?.actionLabels[a]||a}</th>)}</tr></thead>

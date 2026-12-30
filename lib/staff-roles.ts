@@ -1,9 +1,10 @@
-export const STAFF_POSITIONS=['Trưởng khoa','Phó khoa','Điều dưỡng trưởng','Tổ trưởng','Nhân viên'] as const;
+export const STAFF_POSITIONS=['PHỤ TRÁCH KSNK CÔNG TY','Phó giám đốc','Trưởng phòng','Phó phòng','Trưởng khoa','Phó khoa','Điều dưỡng trưởng','Tổ trưởng','Nhân viên'] as const;
 export const STAFF_EMPLOYMENT_STATUSES=['Đang làm việc','Đã nghỉ việc'] as const;
 export type AccountWorkRole='chief'|'deputy'|'head_nurse'|'team'|'staff';
 const n=(v:unknown)=>String(v??'').trim().toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/\s+/g,' ');
 export function staffPosition(value:unknown):string{
  const v=n(value);const synonyms:Record<string,string>={
+  'phu trach ksnk cong ty':'PHỤ TRÁCH KSNK CÔNG TY','pho giam doc':'Phó giám đốc','truong phong':'Trưởng phòng','pho phong':'Phó phòng',
   'truong khoa':'Trưởng khoa','pho khoa':'Phó khoa','dieu duong truong':'Điều dưỡng trưởng','dd truong':'Điều dưỡng trưởng',
   'to truong':'Tổ trưởng','to truong bo phan':'Tổ trưởng',
   'nhan vien':'Nhân viên','nv':'Nhân viên','ho ly':'Nhân viên',
@@ -20,7 +21,7 @@ export function staffEmploymentStatus(value:unknown):string{
  const v=n(value);return (!v||['dang lam viec','dang lam','lam viec','hoat dong'].includes(v))?'Đang làm việc':['da nghi viec','nghi viec','da nghi','nghi lam'].includes(v)?'Đã nghỉ việc':'';
 }
 export function roleForStaffPosition(value:unknown):AccountWorkRole|null{
- const roles:Record<string,AccountWorkRole>={'Trưởng khoa':'chief','Phó khoa':'deputy','Điều dưỡng trưởng':'head_nurse','Tổ trưởng':'team','Nhân viên':'staff'};
+ const roles:Record<string,AccountWorkRole>={'PHỤ TRÁCH KSNK CÔNG TY':'chief','Phó giám đốc':'deputy','Trưởng phòng':'team','Phó phòng':'team','Trưởng khoa':'team','Phó khoa':'team','Điều dưỡng trưởng':'team','Tổ trưởng':'team','Nhân viên':'staff'};
  return roles[staffPosition(value)]||null;
 }
 export function roleAllowedByPosition(role:AccountWorkRole,position:unknown):boolean{

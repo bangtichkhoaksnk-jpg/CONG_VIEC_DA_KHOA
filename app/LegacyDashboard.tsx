@@ -174,7 +174,7 @@ export default function Home({initialModule=null,admin=false,matrixAccess=false,
  useEffect(()=>{let active=true;const sync=()=>fetch('/api/settings/menu').then(async r=>{if(r.ok){const d=await r.json();if(active)setMenu(normalizeMenu(d.items))}}).catch(()=>{});void sync();window.addEventListener('ksnk-menu-updated',sync);return()=>{active=false;window.removeEventListener('ksnk-menu-updated',sync)}},[])
 
  const {team,rows:workRows,select,selection}=useWorkFeed();
- const bounds=useMemo(monthBounds,[]);const[active,setActive]=useState<MainModule|null>(initialReminder?'reminders':openWork?'tasks':initialModule);const[payload,setPayload]=useState<AnyRecord>({rows:[],staff:[],departments:[]});const[homeAlerts,setHomeAlerts]=useState<AnyRecord[]>([]);const[health,setHealth]=useState<AnyRecord|null>(null);const[appSettings,setAppSettings]=useState({unitName:'BỆNH VIỆN ĐA KHOA 115 NGHỆ AN',softwareName:'HỆ THỐNG QUẢN LÝ KSNK',logoUrl:''});const[loading,setLoading]=useState(false);const[error,setError]=useState('');const[loginError,setLoginError]=useState('');const[refresh,setRefresh]=useState(0);const[modal,setModal]=useState<AnyRecord|null>(null);const[modalError,setModalError]=useState('');const[modalChoices,setModalChoices]=useState<AnyRecord|null>(null);const[workOpenError,setWorkOpenError]=useState('');const[form,setForm]=useState<AnyRecord>({});const[pendingAlert,setPendingAlert]=useState<AnyRecord|null>(null);const[menuOpen,setMenuOpen]=useState(true);const[dismissedAlertKeys,setDismissedAlertKeys]=useState<string[]>([]);const[alertActionKey,setAlertActionKey]=useState('');const[moduleRequestSequence]=useState(()=>({value:0}));const[homeAlertRequestSequence]=useState(()=>({value:0}));
+ const bounds=useMemo(monthBounds,[]);const[active,setActive]=useState<MainModule|null>(initialReminder?'reminders':openWork?'tasks':initialModule);const[payload,setPayload]=useState<AnyRecord>({rows:[],staff:[],departments:[]});const[homeAlerts,setHomeAlerts]=useState<AnyRecord[]>([]);const[health,setHealth]=useState<AnyRecord|null>(null);const[appSettings,setAppSettings]=useState({unitName:'CT BỆNH VIỆN 115',softwareName:'QUẢN LÝ CÔNG VIỆC BỆNH VIỆN',logoUrl:''});const[loading,setLoading]=useState(false);const[error,setError]=useState('');const[loginError,setLoginError]=useState('');const[refresh,setRefresh]=useState(0);const[modal,setModal]=useState<AnyRecord|null>(null);const[modalError,setModalError]=useState('');const[modalChoices,setModalChoices]=useState<AnyRecord|null>(null);const[workOpenError,setWorkOpenError]=useState('');const[form,setForm]=useState<AnyRecord>({});const[pendingAlert,setPendingAlert]=useState<AnyRecord|null>(null);const[menuOpen,setMenuOpen]=useState(true);const[dismissedAlertKeys,setDismissedAlertKeys]=useState<string[]>([]);const[alertActionKey,setAlertActionKey]=useState('');const[moduleRequestSequence]=useState(()=>({value:0}));const[homeAlertRequestSequence]=useState(()=>({value:0}));
  const[filters,setFilters]=useState<AnyRecord>({from:initialModule==='alerts'?'':bounds.from,to:initialModule==='alerts'?'':initialModule==='reports'?dayVN():bounds.to,department:'',person:'',manager:'',title:'',priority:'',workType:'',status:'',approvalStatus:'',alertLevel:'',readStatus:'all',assignees:[],statuses:[],formCode:'',type:'TUẦN',reportSection:REPORT_DEFAULT_SECTION_IDS});
  useEffect(()=>{try{const stored=window.localStorage.getItem('ksnk.dismissed-alerts.v2.'+who);if(stored){const parsed=JSON.parse(stored);if(Array.isArray(parsed))setDismissedAlertKeys(parsed.filter((item):item is string=>typeof item==='string'));}}catch{/* localStorage may be unavailable in private browsing. */}},[]);
  const dismissAlert=useCallback((alert:AnyRecord)=>{const key=alertKey(alert);setDismissedAlertKeys(previous=>{const next=[...new Set([...previous,key])].slice(-500);try{window.localStorage.setItem('ksnk.dismissed-alerts.v2.'+who,JSON.stringify(next));}catch{/* Keep the in-memory dismissal when storage is unavailable. */}return next;});},[]);
@@ -861,7 +861,7 @@ function ScriptReportsView({mode,payload,requestedScope,onCreate,onEdit,onRemove
  const kpis=recordArray(payload.kpiReport?.rows).filter(r=>r.total!=null&&r.total!==''&&Number.isFinite(Number(r.total)))
  if(show('kpi')&&kpis.length)series.push({id:'kpi',title:'Điểm KPI từng nhân viên',labels:kpis.map(r=>[r.name,r.staffId].filter(Boolean).join(' · ')),values:kpis.map(r=>Number(r.total)||0)})
  const period=[payload.filters?.from,payload.filters?.to].filter(Boolean).join(' – ')
- const scope=[payload.filters?.department||hero?.department||'Toàn khoa KSNK',payload.filters?.person].filter(Boolean).join(' · ')
+ const scope=[payload.filters?.department||hero?.department||'Toàn bệnh viện',payload.filters?.person].filter(Boolean).join(' · ')
  const ready=!!payload.filters&&!loading&&!error
  const stamp=JSON.stringify(payload.filters)
  const scopeStamp=reportScopeKey(payload.filters?.department,payload.filters?.person)
@@ -931,7 +931,7 @@ function ScriptReportsView({mode,payload,requestedScope,onCreate,onEdit,onRemove
  }
  return <div className="module-stack report-screen" data-view={view} ref={reportRoot}>
   <header className="page-heading">
-   <div><h2>Báo cáo giao ban</h2><p>{payload.filters?scope+'  ·  '+displayPeriod(period):'Báo cáo giao ban KSNK'}</p></div>
+   <div><h2>Báo cáo giao ban</h2><p>{payload.filters?scope+'  ·  '+displayPeriod(period):'Báo cáo giao ban bệnh viện'}</p></div>
    <Dialog key={stamp+view} onOpenChange={exportMode}><DialogTrigger asChild><Button disabled={!ready||!payload.canExport||mode==="design"}><Presentation size={18}/>Xem trước và xuất PowerPoint</Button></DialogTrigger>
     <DialogContent className="export-dialog"><DialogTitle>Xuất báo cáo</DialogTitle>
      <DialogDescription>{scope} · {displayPeriod(period)}</DialogDescription>
@@ -1476,7 +1476,7 @@ function QuotaSettings115(){
  <label>Chu kỳ<select value={form.cycle||'Tháng'} onChange={e=>setForm({...form,cycle:e.target.value})}>{['Ngày','Tuần','Tháng','Quý','Năm'].map(x=><option key={x}>{x}</option>)}</select></label>
  <label>Áp dụng từ<input type="date" value={form.since||''} onChange={e=>setForm({...form,since:e.target.value})}/></label>
  <label>Đến hết ngày<input type="date" min={form.since||undefined} value={form.until||''} onChange={e=>setForm({...form,until:e.target.value})}/></label>
- <label>Người giám sát<select value={form.quotaOwnerId||''} onChange={e=>setForm({...form,quotaOwnerId:e.target.value})}><option value="">Toàn tổ</option>{staff.map(x=><option key={x.id} value={x.id}>{x.name} · {x.id}</option>)}</select></label></>}</div>
+ <label>Người giám sát<select value={form.quotaOwnerId||''} onChange={e=>setForm({...form,quotaOwnerId:e.target.value})}><option value="">Khoa/phòng phụ trách</option>{staff.map(x=><option key={x.id} value={x.id}>{x.name} · {x.id}</option>)}</select></label></>}</div>
  {form.row_no&&<><p><b>{team} · {form.name} · {form.quota?form.quota+' phiếu / '+form.cycle:'Chưa thiết lập'}</b></p>
  <p>Nếu giao cho một người, chỉ tính phiếu ghi đúng tên người giám sát. Mỗi mẫu có một cấu hình hiện hành.</p>
  <button className="add-btn" type="button" onClick={save}>{busy?'Đang lưu…':'Lưu chỉ tiêu'}</button></>}
@@ -1540,7 +1540,7 @@ function FoldList115({rows:source,kind,render,heading}:{rows:AnyRecord[];kind:'p
  const owner=rem?r.person||r.assignee:r.owner
  return <div key={key}><button type="button" className="fold115-grid" aria-expanded={expanded} onClick={()=>setOpened(prev=>prev.includes(key)?prev.filter(k=>k!==key):[...prev,key])}>
  <span>{expanded?'▾':'›'} {i+1}</span>
- <span><strong>{title}</strong><small>{rem?(enabledFlag(r.daily||r.remindDaily)?'↻ Hằng ngày':'Một lần'):[r.type,text(r.department).replace(/^BV(?:ĐK|DK|NK)115\s*\|\s*KSNK\s*[-–]\s*/i,'')].filter(Boolean).join(' · ')}{(r.imageName||r.documentName)?' · 📎':''}</small></span>
+ <span><strong>{title}</strong><small>{rem?(enabledFlag(r.daily||r.remindDaily)?'↻ Hằng ngày':'Một lần'):[r.type,text(r.department).replace(/^BVNK115\s*\|\s*KSNK\s*[-–]\s*/i,'')].filter(Boolean).join(' · ')}{(r.imageName||r.documentName)?' · 📎':''}</small></span>
  <span>{owner||'Chưa phân công'}</span><span>{rem?'Nhắc '+formatDate(date):end?'Hạn '+formatDate(end):'Chưa đặt hạn'}{rem&&end?<small>Hạn {formatDate(end)}</small>:!rem&&date?<small>Từ {formatDate(date)}</small>:null}</span>
  <span><em style={late?{background:'#ffe4e6',color:'#a51b2d'}:done?{background:'#d9f6ea',color:'#106443'}:/đang/i.test(status)?{background:'#fff0c6',color:'#805000'}:{background:'#e5effb',color:'#214e83'}}>{late?'Quá hạn':status||'Chưa cập nhật'}</em></span></button>
  {expanded&&<div className="fold115-detail">{render(r)}</div>}</div>

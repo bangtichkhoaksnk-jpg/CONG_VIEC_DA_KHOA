@@ -144,7 +144,7 @@ export default function Studio({admin=false,packet,sources,period,canExport,scop
   const deck=new Pptx()
   design(deck,theme)
   let page=1
-  coverSlide(deck,scope,period,'Báo cáo chuyên đề KSNK')
+  coverSlide(deck,scope,period,'Báo cáo chuyên đề bệnh viện')
   const section=(name:string)=>sectionSlide(deck,name,scope,period,++page)
   if(!entries.some(x=>x.keys.length))throw Error('Không có số liệu để xuất.')
   const contents=section('Nội dung báo cáo')
@@ -168,7 +168,7 @@ export default function Studio({admin=false,packet,sources,period,canExport,scop
    const now=group(d.rows,f,m),past=group(prior?.[c.source]||[],f,m)
    return [...new Set([...now.keys(),...past.keys()])].map(k=>[names[c.source],d.labels[c.by],k,metric(c,d.labels),now.get(k)??'—',...(prior?[past.get(k)??'—',now.has(k)&&past.has(k)?Number((now.get(k)!-past.get(k)!).toFixed(2)):'—']:[])])
   })
-  const lines=[['KSNK Đa khoa 115',scope,period],['Nguồn','Phân theo','Nhóm','Chỉ số','Kỳ này',...(prior?[priorPeriod,'Chênh lệch']:[])],...rows]
+  const lines=[['CT BỆNH VIỆN 115',scope,period],['Nguồn','Phân theo','Nhóm','Chỉ số','Kỳ này',...(prior?[priorPeriod,'Chênh lệch']:[])],...rows]
   let blob:Blob
   if(type==='xlsx'){
    const {Workbook}=await import('exceljs'),book=new Workbook(),page=book.addWorksheet('KSNK')
@@ -177,12 +177,12 @@ export default function Studio({admin=false,packet,sources,period,canExport,scop
    blob=new Blob([await book.xlsx.writeBuffer()])
   }else{
    const {Document,Paragraph,Packer,Table,TableCell,TableRow,WidthType,TextRun}=await import('docx')
-   blob=await Packer.toBlob(new Document({sections:[{children:[new Paragraph({heading:'Heading1',text:'Báo cáo chuyên đề KSNK'}),new Paragraph(lines[0].join(' · ')),new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:lines.slice(1).map((r,i)=>new TableRow({tableHeader:i===0,children:r.map(v=>new TableCell({shading:{fill:i===0?'143F78':i%2?'FFFFFF':'EBF4FC'},children:[new Paragraph({children:[new TextRun({text:String(v),size:20,color:i===0?'FFFFFF':'173B65',bold:i===0})]})]}))}))}),...(packet?.blocks||[]).flatMap(b=>[new Paragraph({heading:'Heading2',text:b.title}),...[b.columns,...b.rows].map(r=>new Paragraph(r.join(' · '))),new Paragraph('Kết luận · '+b.analysis),new Paragraph('Hướng khắc phục · '+b.action)]),new Paragraph(notes)]}]}))
+   blob=await Packer.toBlob(new Document({sections:[{children:[new Paragraph({heading:'Heading1',text:'Báo cáo chuyên đề bệnh viện'}),new Paragraph(lines[0].join(' · ')),new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:lines.slice(1).map((r,i)=>new TableRow({tableHeader:i===0,children:r.map(v=>new TableCell({shading:{fill:i===0?'143F78':i%2?'FFFFFF':'EBF4FC'},children:[new Paragraph({children:[new TextRun({text:String(v),size:20,color:i===0?'FFFFFF':'173B65',bold:i===0})]})]}))}))}),...(packet?.blocks||[]).flatMap(b=>[new Paragraph({heading:'Heading2',text:b.title}),...[b.columns,...b.rows].map(r=>new Paragraph(r.join(' · '))),new Paragraph('Kết luận · '+b.analysis),new Paragraph('Hướng khắc phục · '+b.action)]),new Paragraph(notes)]}]}))
   }
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Bao-cao-KSNK.'+type;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Bao-cao-BV.'+type;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }
  return <section className={'panel-card nk-studio'+(preview?' preview':'')}>
- <div className="studio-head"><small>KSNK 115 · PHÂN TÍCH</small><h2>Thiết kế báo cáo</h2><p>Chọn chủ đề để đưa chỉ số lên đầu bố cục. Lưu mẫu trên thiết bị hoặc tài khoản.</p></div>
+ <div className="studio-head"><small>BV 115 · PHÂN TÍCH</small><h2>Thiết kế báo cáo</h2><p>Chọn chủ đề để đưa chỉ số lên đầu bố cục. Lưu mẫu trên thiết bị hoặc tài khoản.</p></div>
  <div className="studio-picks">{presets.map(([label,source,by,measure,kind])=>sources[source]?.fields[by]&&<button key={label} aria-pressed={selected===label} onClick={()=>addPreset(label,source,by,measure,kind)}>{label}</button>)}</div>
  <button onClick={()=>show(!open)} aria-expanded={open}>Báo cáo tùy chỉnh · {open?'Thu gọn':'Mở trình thiết kế'}</button>
  {open&&<><h2>{scope} · {period}</h2>

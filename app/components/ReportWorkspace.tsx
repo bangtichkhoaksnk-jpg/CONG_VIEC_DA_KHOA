@@ -56,7 +56,7 @@ export function ReportFilters({mode='all',switchMode,current,fixedDepartment,fix
  return <form data-fold={fold} className="report-filter" onSubmit={e=>{e.preventDefault();if(!invalid&&!busy)submit(next)}}>
   <div style={{display:'flex',flexWrap:'wrap',gap:9,alignItems:'center',gridColumn:'1/-1',paddingBottom:9}} role="group" aria-label="Loại báo cáo giao ban">
    <Button type="button" variant={mode==='overview'?'default':'outline'} disabled={blocked} onClick={()=>navigate('overview',defaults)}>Tổng quan điều hành</Button>
-   {!fixedDepartment&&!selectedDepartment&&<Button type="button" variant={mode==='all'&&!active.department&&!checks?'default':'outline'} disabled={blocked} onClick={()=>pick('')}>Báo cáo toàn khoa</Button>}
+   {!fixedDepartment&&!selectedDepartment&&<Button type="button" variant={mode==='all'&&!active.department&&!checks?'default':'outline'} disabled={blocked} onClick={()=>pick('')}>Báo cáo toàn viện</Button>}
    <Button type="button" variant={mode==='team'&&active.department&&!checks?'default':'outline'} disabled={blocked||!choices.length} onClick={()=>pick(fixedDepartment||next.department||choices[0])}>Báo cáo tổ</Button>
    {mode==='team'&&<select aria-label="Chọn tổ giao ban" style={{maxWidth:'100%',minHeight:36}} disabled={blocked||!!fixedDepartment} value={active.department} onChange={e=>pick(e.target.value)}>
     <option disabled value="">Chọn tổ giao ban</option>{choices.map(d=><option key={d} value={d}>{d}</option>)}

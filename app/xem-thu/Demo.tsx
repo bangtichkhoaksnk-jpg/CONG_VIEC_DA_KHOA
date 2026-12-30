@@ -27,7 +27,7 @@ export default function Demo(){
  const root=useRef<HTMLDivElement>(null)
  const answered=details.filter(x=>x.result).length
  return <main style={{maxWidth:1150,margin:'0 auto',padding:'12px'}}>
- <section className="nk-today"><small>BỆNH VIỆN ĐA KHOA 115 NGHỆ AN</small><h2>Kiểm soát nhiễm khuẩn</h2><p>Dữ liệu mẫu · Không nhập thông tin thật. Mọi kết quả chấm chỉ ở trên thiết bị đến khi tải lại trang.</p>
+ <section className="nk-today"><small>CT BỆNH VIỆN 115</small><h2>Quản lý công việc bệnh viện</h2><p>Dữ liệu mẫu · Không nhập thông tin thật. Mọi kết quả chấm chỉ ở trên thiết bị đến khi tải lại trang.</p>
  <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{['Phiếu giám sát','Báo cáo và PowerPoint','Tổng quan'].map((s,i)=><button key={i} aria-pressed={tab===i} style={{flex:'1 1 140px',background:i===tab?'#fff':'#144786',color:i===tab?'#123b69':'#fff'}} onClick={()=>select(i)}>{s}</button>)}</div></section>
  {tab===2?<Overview manager onOpen={()=>{}} sample={tasks.map((x,i)=>({id:String(i),source_row:i,dept:x.department,title:['Kiểm tra quy trình vệ sinh tay','Đối chiếu bàn giao đồ vải','Rà soát minh chứng giám sát','Tổng hợp báo cáo tuần'][i%4]+' · '+(i+1),assigned:new Date(Date.now()+25200000-(i%15)*86400000).toISOString().slice(0,10),owner_id:'demo',performers:['demo'],observers:[],status:i%5===0?'Mới':x.status==='Quá hạn'?'Đang thực hiện':x.status,kind:i%11===0?'reminder':'task',due:new Date(Date.now()+25200000+(i%8-4)*86400000).toISOString().slice(0,10),priority:i%3?'Trung bình':'Cao',waiting:i%5===0,latest_message:'',message_time:'',message_sender:'',mentioned:false}))}/>:tab===0?<form className="nk-edit nk-checklists" style={{maxWidth:720,margin:'auto'}} onSubmit={e=>{
   e.preventDefault()

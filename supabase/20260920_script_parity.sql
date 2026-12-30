@@ -16,7 +16,7 @@ create table if not exists public.ksnk_legacy_rows(
 
 create table if not exists public.ksnk_settings(
   id integer primary key default 1 check(id=1),
-  hospital_name text not null default 'BỆNH VIỆN 115',
+  hospital_name text not null default 'CT BỆNH VIỆN 115',
   password_hash text,
   updated_at timestamptz not null default now()
 );
@@ -42,7 +42,7 @@ alter table public.ksnk_settings enable row level security;
 alter table public.ksnk_evidence enable row level security;
 
 insert into public.ksnk_settings(id,hospital_name)
-values(1,'BỆNH VIỆN 115')
+values(1,'CT BỆNH VIỆN 115')
 on conflict (id) do nothing;
 
 insert into storage.buckets(id,name,public)

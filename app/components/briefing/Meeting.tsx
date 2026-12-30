@@ -51,7 +51,7 @@ export function Board({register,cards,save,open,period,scope,charts,change}:{reg
  const [empty,expand]=useState(false)
  const visible=cards.filter(c=>empty||!c.empty||c.saved)
  return <section className="mc-wrap">
- <div className="mc-brand"><b>115</b><div><strong>BỆNH VIỆN ĐA KHOA 115 NGHỆ AN</strong><small>Khoa Kiểm soát nhiễm khuẩn</small></div><div><strong>{scope}</strong><small>{period}</small></div></div>
+ <div className="mc-brand"><b>115</b><div><strong>CT BỆNH VIỆN 115</strong><small>Quản lý công việc bệnh viện</small></div><div><strong>{scope}</strong><small>{period}</small></div></div>
  <div className="mc-grid">{visible.map(card=>card.id==='overview'?<Note key={card.id} card={card} save={save}/>:card.id==='tasks'&&!charts?<article className="mc-card" key={card.id}>{register}<Note card={card} save={save}/><button className="mc-go" type="button" onClick={()=>open(card)}>Xem chi tiết và cập nhật →</button></article>:<Panel key={card.id} change={change} card={card} charts={charts} save={save} open={open}/>)}</div>
  {!visible.length&&<p>Chưa có số liệu cho nội dung đã chọn.</p>}
  {cards.some(c=>c.empty&&!c.saved)&&<button type="button" onClick={()=>expand(!empty)}>{empty?'Ẩn mục trống':'Hiện mục chưa có số liệu'}</button>}

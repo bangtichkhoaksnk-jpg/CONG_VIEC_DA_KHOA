@@ -66,7 +66,7 @@ export default function Operations({data,scope,period,query,theme,admin,mode,pac
  const errors=useMemo(()=>pareto(data.formMatrices||[]),[data])
  const old=useMemo(()=>new Set(pareto(other?.formMatrices||[]).map(v=>v.key)),[other])
  return <section className="op-center panel-card">
- <div className="op-title"><div><small>KSNK 115　/　ĐIỀU HÀNH</small><h2>{scope}</h2>{period}</div>
+ <div className="op-title"><div><small>BV 115　/　ĐIỀU HÀNH</small><h2>{scope}</h2>{period}</div>
  <div className="op-tools"><select aria-label="Kỳ đối chiếu" value={kind} disabled={busy} onChange={e=>{choose(e.target.value);compare(undefined)}}>
  <option value="elapsed">Cùng số ngày tháng trước</option><option value="previous">Kỳ liền trước</option><option value="year">Cùng kỳ năm trước</option><option value="equal">Cùng số ngày liền trước</option><option value="manual">Tự chọn</option></select>
  {kind==='manual'&&<><input type="date" aria-label="Đối chiếu từ" value={a} onChange={e=>{start(e.target.value);compare(undefined)}}/><input type="date" aria-label="Đối chiếu đến" value={b} onChange={e=>{end(e.target.value);compare(undefined)}}/></>}

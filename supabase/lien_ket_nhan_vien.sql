@@ -4,7 +4,7 @@ create or replace function cx_key(v text) returns text language sql immutable as
 $$;
 create or replace function cx_source_unit(d jsonb) returns text language sql immutable as $$
  select case cx_key(coalesce(nullif(d->>'unitId',''),nullif(d->>'Đơn vị',''),d->>'Bệnh viện'))
- when '' then 'general' when 'general' then 'general' when 'đa khoa' then 'general'
+ when '' then 'general' when 'general' then 'general' when 'đa khoa' then 'general' when 'ct bệnh viện 115' then 'general'
  when 'bệnh viện đa khoa 115 nghệ an' then 'general'
  
  when 'company' then 'company' when 'tổng công ty' then 'company'

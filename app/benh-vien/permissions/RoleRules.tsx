@@ -7,10 +7,10 @@ type Role='staff'|'team'|'chief'|'deputy'|'head_nurse'
 type RoleEntry={role:Role;grants:Matrix;version:string|null;baseline:Matrix}
 const roles:{id:Role;label:string;description:string}[]=[
  {id:'staff',label:'Nhân viên',description:'Mặc định cá nhân; quản trị viên có thể ủy quyền theo từng nghiệp vụ'},
- {id:'team',label:'Tổ trưởng',description:'Mặc định trong bộ phận phụ trách'},
- {id:'chief',label:'Trưởng khoa',description:'Mặc định toàn khoa'},
- {id:'deputy',label:'Phó khoa',description:'Mặc định trong bộ phận phụ trách. Có thể mở rộng theo nghiệp vụ.'},
- {id:'head_nurse',label:'Điều dưỡng trưởng',description:'Mặc định toàn khoa'}
+ {id:'team',label:'Quản lý khoa/phòng',description:'Mặc định trong bộ phận phụ trách'},
+ {id:'chief',label:'PHỤ TRÁCH KSNK CÔNG TY',description:'Mặc định toàn viện'},
+ {id:'deputy',label:'Phó giám đốc',description:'Mặc định trong bộ phận phụ trách. Có thể mở rộng theo nghiệp vụ.'},
+ {id:'head_nurse',label:'Quản lý toàn viện (cũ)',description:'Mặc định toàn viện'}
 ]
 const actions:Action[]=['view','create','edit','delete','approve','history','export']
 const labels:Record<Action,string>={view:'Xem',create:'Thêm mới',edit:'Sửa',delete:'Xóa',approve:'Phê duyệt',history:'Lịch sử',export:'Xuất Excel/PPT'}
@@ -20,7 +20,7 @@ const groups=[
  {name:'Nhân sự, báo cáo và KPI',items:['reports','staff','kpi']}
 ]
 const order:Scope[]=['none','self','team','hospital']
-const scopeText:Record<Scope,string>={none:'Không cho phép',self:'Cá nhân',team:'Toàn tổ',hospital:'Toàn khoa'}
+const scopeText:Record<Scope,string>={none:'Không cho phép',self:'Cá nhân',team:'Khoa/phòng phụ trách',hospital:'Toàn viện'}
 export default function RoleRules(){
  const [role,setRole]=useState<Role>('staff')
  const [entries,setEntries]=useState<RoleEntry[]>([])
@@ -64,7 +64,7 @@ export default function RoleRules(){
   const broad=Object.entries(grants).flatMap(([feature,row])=>Object.entries(row||{})
    .filter(([action,scope])=>scope==='hospital'&&action!=='view').map(([action])=>feature+' · '+labels[action as Action]))
   if(role==='staff'&&broad.length&&!window.confirm(
-   'Quy tắc này cấp quyền toàn khoa cho TẤT CẢ nhân viên, gồm quyền thay đổi dữ liệu ở: '+broad.join(', ')+
+   'Quy tắc này cấp quyền toàn viện cho TẤT CẢ nhân viên, gồm quyền thay đổi dữ liệu ở: '+broad.join(', ')+
    '. Nếu chỉ cần một vài nhân viên, hãy cấp tại tab "Cấp quyền từng nhân viên". Vẫn lưu cho toàn bộ chức vụ?'
   ))return
   setBusy(true);setError('')
@@ -85,7 +85,7 @@ export default function RoleRules(){
    <summary>{g.name}</summary><div className="scroll"><table><thead><tr><th>Phân hệ</th>{actions.map(a=><th key={a}>{labels[a]}</th>)}</tr></thead>
     <tbody>{g.items.map(f=><tr key={f}><th>{featureNames[f]||f}</th>{actions.map(a=>{
       if(!features[f]?.includes(a))return <td key={a} className="na">Không áp dụng</td>
-      if(a==='approve')return <td key={a} className="na">{role==='chief'?'Toàn khoa':role==='deputy'?'Các bộ phận phụ trách':role==='staff'?'Không được duyệt':'Theo quyền cá nhân'}{role!=='staff'&&<small style={{display:'block'}}>Cần bật quyền tài khoản và được chỉ định.</small>}</td>
+      if(a==='approve')return <td key={a} className="na">{role==='chief'?'Toàn viện':role==='deputy'?'Các bộ phận phụ trách':role==='staff'?'Không được duyệt':'Theo quyền cá nhân'}{role!=='staff'&&<small style={{display:'block'}}>Cần bật quyền tài khoản và được chỉ định.</small>}</td>
       const override=grants[f]?.[a]
       return <td key={a}><label className="state">{effective(f,a)==='none'?'Không cho phép':'Cho phép'}</label>
        <select aria-label={(featureNames[f]||f)+' '+labels[a]} value={override??'inherit'} onChange={e=>change(f,a,e.target.value)}>

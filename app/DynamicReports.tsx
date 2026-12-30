@@ -208,8 +208,8 @@ export function DynamicPanel({
   const [revisions, refresh] = useState<Record<string, number>>({})
   const publish = useRef(change)
   publish.current = change
-  const context = useRef({team:'all',label:'Toàn khoa',from,to})
-  context.current = {team:teams.find(d=>d.name===department)?.id||'all',label:department||'Toàn khoa',from,to}
+  const context = useRef({team:'all',label:'Toàn viện',from,to})
+  context.current = {team:teams.find(d=>d.name===department)?.id||'all',label:department||'Toàn viện',from,to}
   const visibleRecords = recordsForPeriod(records,from,to)
   const generalReadyRef=useRef(generalReady)
   generalReadyRef.current=generalReady

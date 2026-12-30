@@ -1,6 +1,6 @@
 'use client';
 
-import {activeDepartment,ksnkDepartment} from '../lib/department-catalog';
+import {activeDepartment,hospitalDepartment} from '../lib/department-catalog';
 import {FormEvent,useEffect,useState} from 'react';
 
 type DepartmentRow={legacy_id?:string;row_no:number;name:string;status:string;referenceCount:number;previousName?:string};
@@ -9,7 +9,7 @@ type GeneralSettings={unitName:string;softwareName:string;logoUrl:string};
 function SettingsMessage({message,error=false}:{message:string;error?:boolean}){return message?<p className={error?'settings-message error':'settings-message'} role="status">{message}</p>:null;}
 
 export function GeneralSettings(){
- const[form,setForm]=useState<GeneralSettings>({unitName:'BỆNH VIỆN 115',softwareName:'HỆ THỐNG QUẢN LÝ KSNK',logoUrl:''});
+ const[form,setForm]=useState<GeneralSettings>({unitName:'CT BỆNH VIỆN 115',softwareName:'QUẢN LÝ CÔNG VIỆC BỆNH VIỆN',logoUrl:''});
  const[logoFile,setLogoFile]=useState<File|null>(null);const[busy,setBusy]=useState(false);const[message,setMessage]=useState('');const[error,setError]=useState(false);
   useEffect(()=>{const load=async()=>{try{const[generalResponse,logoResponse]=await Promise.all([fetch('/api/settings/general',{cache:'no-store'}),fetch('/api/settings/logo',{cache:'no-store'})]);const result=await generalResponse.json();const logo=await logoResponse.json();if(!generalResponse.ok||!result.ok)throw new Error(result.error||'Không đọc được cài đặt');setForm({unitName:result.unitName,softwareName:result.softwareName,logoUrl:logo.ok?logo.logoUrl||'':''});}catch(reason){setError(true);setMessage(reason instanceof Error?reason.message:'Không đọc được cài đặt hệ thống');}};void load();},[]);
  async function submit(event:FormEvent<HTMLFormElement>){
@@ -36,23 +36,23 @@ export function DepartmentSettings(){
  }
  async function add(event:FormEvent<HTMLFormElement>){event.preventDefault();if(name.trim())await mutate('add',{name:name.trim()});}
  function beginEdit(row:DepartmentRow){setEditing(row.row_no);setEditName(row.name);setMessage('');setError(false);}
- const active=rows.filter(row=>ksnkDepartment(row.name)&&activeDepartment(row.status));
- const historical=rows.filter(row=>!ksnkDepartment(row.name)||!activeDepartment(row.status));
+ const active=rows.filter(row=>hospitalDepartment(row.name)&&activeDepartment(row.status));
+ const historical=rows.filter(row=>!hospitalDepartment(row.name)||!activeDepartment(row.status));
  const [query,setQuery]=useState('')
  const fold=(v:string)=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim()
  const visible=(archive?historical:active).filter(r=>fold([r.legacy_id,r.name,r.previousName].join(' ')).includes(fold(query)))
  const switchList=(old:boolean)=>{setArchive(old);setQuery('');setEditing(null)}
 
- return <section className="settings-section department-settings"><div className="dept-header"><div><small>QUẢN TRỊ · DANH MỤC</small><h1>Danh mục bộ phận</h1>
- <p>Danh sách sử dụng gồm các bộ phận KSNK đang hoạt động. Tra cứu tên trước đây trong danh mục cũ.</p></div>
- {editable&&<details className="dept-add"><summary>+ Thêm bộ phận</summary>
- <form className="department-add-form" onSubmit={add}><label>Tên bộ phận mới<input value={name} onChange={event=>setName(event.target.value)} placeholder="Ví dụ KSNK - Tổ Dụng cụ" maxLength={120} required/></label>
- <button type="submit" className="add-btn" disabled={busy||!name.trim()}>Lưu bộ phận</button></form></details>}</div>
+ return <section className="settings-section department-settings"><div className="dept-header"><div><small>QUẢN TRỊ · DANH MỤC</small><h1>Danh mục khoa/phòng</h1>
+ <p>Danh sách sử dụng gồm các khoa, phòng và bộ phận đang hoạt động. Tra cứu tên trước đây trong danh mục cũ.</p></div>
+ {editable&&<details className="dept-add"><summary>+ Thêm khoa/phòng</summary>
+ <form className="department-add-form" onSubmit={add}><label>Tên khoa/phòng mới<input value={name} onChange={event=>setName(event.target.value)} placeholder="Ví dụ Khoa Cấp cứu, Phòng Điều dưỡng" maxLength={120} required/></label>
+ <button type="submit" className="add-btn" disabled={busy||!name.trim()}>Lưu khoa/phòng</button></form></details>}</div>
  <div className="dept-tools">
- <div role="group" aria-label="Danh mục bộ phận"><button disabled={editing!==null||busy} aria-pressed={!archive} onClick={()=>switchList(false)}>Đang sử dụng ({active.length})</button>
+ <div role="group" aria-label="Danh mục khoa/phòng"><button disabled={editing!==null||busy} aria-pressed={!archive} onClick={()=>switchList(false)}>Đang sử dụng ({active.length})</button>
  <button disabled={editing!==null||busy} aria-pressed={archive} onClick={()=>switchList(true)}>Danh mục cũ ({historical.length})</button></div>
- <input aria-label="Tìm bộ phận" disabled={editing!==null} type="search" placeholder="Tìm mã, tên hoặc tên cũ…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
- <SettingsMessage message={message} error={error}/>{loading?<p>Đang tải danh mục bộ phận...</p>:<div className="table-wrap department-settings-table"><table><thead><tr><th>Mã bộ phận</th><th>Tên bộ phận</th><th>Trạng thái</th><th>Nhân sự liên quan</th><th>Thao tác</th></tr></thead><tbody>{visible.length?visible.map(row=><tr key={row.row_no}><td><strong>{row.legacy_id||'—'}</strong></td><td>{editing===row.row_no?<input className="department-edit-input" value={editName} onChange={event=>setEditName(event.target.value)} maxLength={120}/>:<b>{row.name}</b>}{row.previousName&&<small className="department-previous-name">Tên trước: {row.previousName}</small>}</td><td><span className={row.status==='Hoạt động'?'department-active':'department-inactive'}>{archive&&activeDepartment(row.status)?'Ngoài danh sách chọn':row.status}</span></td><td>{row.referenceCount||0}</td><td className="actions-cell">{editable&&activeDepartment(row.status)&&editing===row.row_no?<><button type="button" className="edit-btn" disabled={busy} onClick={()=>mutate('edit',{oldName:row.name,newName:editName.trim()})}>LƯU TÊN</button><button type="button" className="filter-reset" onClick={()=>setEditing(null)}>HỦY</button></>:editable&&activeDepartment(row.status)?<><button type="button" className="edit-btn" disabled={busy||editing!==null} onClick={()=>beginEdit(row)}>SỬA TÊN</button>{!archive&&row.legacy_id&&!busy&&editing===null&&<a className="edit-btn" aria-label={'Báo cáo · '+row.name} href={'/da-khoa/bo-phan?report='+encodeURIComponent(row.legacy_id)}>Báo cáo</a>}{!archive&&!row.legacy_id&&<button type="button" disabled={busy||editing!==null} onClick={()=>mutate('registerReport',{name:row.name})}>Cấp mã báo cáo</button>}<button type="button" className="danger" disabled={busy||editing!==null} onClick={()=>{if(window.confirm(`Xóa bộ phận "${row.name}" khỏi danh sách lựa chọn?`))void mutate('delete',{name:row.name});}}>Gỡ khỏi danh sách</button></>:<span className="muted">Đã lưu lịch sử</span>}</td></tr>):<tr><td colSpan={5} className="empty-cell">{query?'Không tìm thấy bộ phận phù hợp.':'Chưa có bộ phận trong nhóm này.'}</td></tr>}</tbody></table></div>}</section>;
+ <input aria-label="Tìm khoa/phòng" disabled={editing!==null} type="search" placeholder="Tìm mã, tên hoặc tên cũ…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+ <SettingsMessage message={message} error={error}/>{loading?<p>Đang tải danh mục bộ phận...</p>:<div className="table-wrap department-settings-table"><table><thead><tr><th>Mã khoa/phòng</th><th>Tên khoa/phòng</th><th>Trạng thái</th><th>Nhân sự liên quan</th><th>Thao tác</th></tr></thead><tbody>{visible.length?visible.map(row=><tr key={row.row_no}><td><strong>{row.legacy_id||'—'}</strong></td><td>{editing===row.row_no?<input className="department-edit-input" value={editName} onChange={event=>setEditName(event.target.value)} maxLength={120}/>:<b>{row.name}</b>}{row.previousName&&<small className="department-previous-name">Tên trước: {row.previousName}</small>}</td><td><span className={row.status==='Hoạt động'?'department-active':'department-inactive'}>{archive&&activeDepartment(row.status)?'Ngoài danh sách chọn':row.status}</span></td><td>{row.referenceCount||0}</td><td className="actions-cell">{editable&&activeDepartment(row.status)&&editing===row.row_no?<><button type="button" className="edit-btn" disabled={busy} onClick={()=>mutate('edit',{oldName:row.name,newName:editName.trim()})}>LƯU TÊN</button><button type="button" className="filter-reset" onClick={()=>setEditing(null)}>HỦY</button></>:editable&&activeDepartment(row.status)?<><button type="button" className="edit-btn" disabled={busy||editing!==null} onClick={()=>beginEdit(row)}>SỬA TÊN</button>{!archive&&row.legacy_id&&!busy&&editing===null&&<a className="edit-btn" aria-label={'Báo cáo · '+row.name} href={'/benh-vien/bo-phan?report='+encodeURIComponent(row.legacy_id)}>Báo cáo</a>}{!archive&&!row.legacy_id&&<button type="button" disabled={busy||editing!==null} onClick={()=>mutate('registerReport',{name:row.name})}>Cấp mã báo cáo</button>}<button type="button" className="danger" disabled={busy||editing!==null} onClick={()=>{if(window.confirm(`Ngừng sử dụng khoa/phòng "${row.name}" khỏi danh sách lựa chọn?`))void mutate('pause',{name:row.name});}}>Ngừng sử dụng</button></>:editable?<button type="button" disabled={busy} onClick={()=>mutate('add',{name:row.name})}>Kích hoạt lại</button>:<span className="muted">Đã lưu lịch sử</span>}</td></tr>):<tr><td colSpan={5} className="empty-cell">{query?'Không tìm thấy bộ phận phù hợp.':'Chưa có bộ phận trong nhóm này.'}</td></tr>}</tbody></table></div>}</section>;
 }
 
 export default function PasswordSettings(){

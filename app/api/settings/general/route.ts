@@ -6,8 +6,8 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 const SHEET = 'CAI_DAT_HE_THONG'
-const DEFAULT_UNIT_NAME = 'BỆNH VIỆN ĐA KHOA 115 NGHỆ AN'
-const DEFAULT_SOFTWARE_NAME = 'HỆ THỐNG QUẢN LÝ KSNK'
+const DEFAULT_UNIT_NAME = 'CT BỆNH VIỆN 115'
+const DEFAULT_SOFTWARE_NAME = 'QUẢN LÝ CÔNG VIỆC BỆNH VIỆN'
 type AnyRecord = Record<string, any>
 
 function db() {

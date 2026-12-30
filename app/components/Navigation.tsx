@@ -16,7 +16,7 @@ type Key = keyof typeof titles
 export type Utility='meeting'|'document'|'chat'|'account'|'admin'|'permissions'|'departments'
 const tools=[
  ['meeting','Lịch họp',CalendarDays],['document','Kho tài liệu',NotebookPen],['chat','Trao đổi',MessageCircleMore],
- ['departments','Danh mục bộ phận',Users],['admin','Quản lý tài khoản',UserRoundCog],['permissions','Phân quyền',ShieldCheck]
+ ['departments','Danh mục khoa/phòng',Users],['admin','Quản lý tài khoản',UserRoundCog],['permissions','Phân quyền',ShieldCheck]
 ] as const
 type Props = {
   utility?:Utility;unread?:number
@@ -51,8 +51,8 @@ export function Navigation({utility,unread,menu,active,open,toggle,onSelect,sett
  return <>
   <header className="app-header workspace-head">
     <Button ref={trigger} variant="ghost" size="icon" aria-controls="rail" aria-expanded={open} aria-label={open?'Thu gọn thanh menu':'Mở thanh menu'} onClick={()=>toggle(!open)}><PanelLeft size={20}/></Button>
-    <div className="head-brand"><strong>{settings.unitName==='BỆNH VIỆN ĐA KHOA 115 NGHỆ AN'?'Bệnh viện Đa khoa 115 Nghệ An':settings.unitName}</strong><span>{settings.softwareName==='HỆ THỐNG QUẢN LÝ KSNK'?'Khoa Kiểm soát nhiễm khuẩn':settings.softwareName}</span></div>
-    <a className="account" href="/da-khoa?work=account" aria-label={'Tài khoản của '+name} title={name+' · Tài khoản'}>
+    <div className="head-brand"><strong>{settings.unitName}</strong><span>{settings.softwareName==='QUẢN LÝ CÔNG VIỆC BỆNH VIỆN'?'Quản lý công việc bệnh viện':settings.softwareName}</span></div>
+    <a className="account" href="/benh-vien?work=account" aria-label={'Tài khoản của '+name} title={name+' · Tài khoản'}>
      <b>{name.trim().split(/\s+/).slice(-2).map(word=>word[0]).join('').toUpperCase()}</b><span>{name}</span>
     </a>
   </header>
@@ -60,7 +60,7 @@ export function Navigation({utility,unread,menu,active,open,toggle,onSelect,sett
   <aside className="rail" id="rail" ref={panel} aria-label="Thanh menu chính" inert={!open}>
    <div className="rail-brand">
     {settings.logoUrl?<img src={settings.logoUrl} alt="Logo bệnh viện"/>:<i><ShieldPlus strokeWidth={2.2} size={25}/></i>}
-    <div>KSNK <strong>115</strong><small>ĐA KHOA NGHỆ AN</small></div>
+    <div>CT BỆNH VIỆN <strong>115</strong><small>QUẢN LÝ CÔNG VIỆC</small></div>
     <Button className="rail-close" variant="ghost" size="icon" aria-label="Đóng menu" onClick={()=>{toggle(false);trigger.current?.focus()}}><X size={19}/></Button>
    </div>
    <nav aria-label="Nghiệp vụ">
@@ -68,7 +68,7 @@ export function Navigation({utility,unread,menu,active,open,toggle,onSelect,sett
       const modules=ordered.filter(item=>groupOf(item.key)===index)
       const links=index===4?tools.slice(0,3):index===5&&admin?tools.slice(3):[]
       if(!modules.length&&!links.length)return null
-      const extras=links.map(([key,label,Icon])=><a key={key} data-module={key} aria-current={utility===key?'page':undefined} href={key==='departments'?'/da-khoa/bo-phan':'/da-khoa?work='+key}><Icon size={19}/><span>{label}</span></a>)
+      const extras=links.map(([key,label,Icon])=><a key={key} data-module={key} aria-current={utility===key?'page':undefined} href={key==='departments'?'/benh-vien/bo-phan':'/benh-vien?work='+key}><Icon size={19}/><span>{label}</span></a>)
       return <Fragment key={section.label}><p>{section.label}</p>
        {index===5&&extras}
        {modules.map(item=>{
