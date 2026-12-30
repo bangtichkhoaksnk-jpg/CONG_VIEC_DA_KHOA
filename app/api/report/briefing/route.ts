@@ -1,4 +1,7 @@
-import {design,coverSlide,sectionSlide,summarySlide,tablePages,palette,themes} from '../../../../lib/slide-design'
+import {briefSlides,checklistBriefs} from '../../../../lib/checklist-brief'
+import {measured} from '../../../../lib/cpu-budget'
+import {finding,type Topic} from '../../../../lib/report-actions'
+import {actionSlides,design,coverSlide,sectionSlide,summarySlide,tablePages,palette,themes} from '../../../../lib/slide-design'
 import {actor,db} from '../../../../lib/auth'
 import {featureScope,inFeatureScope,managedDepartments} from '../../../../lib/feature-permissions'
 import {GET as reports} from '../../modules/route'
@@ -16,7 +19,7 @@ function sections(data:Row,keys:SectionKey[],scale:typeof defaults){
    case 'overview':plain(key,['Bộ phận','Giao việc','Hoàn thành','Quá hạn','Phiếu giám sát','Vi phạm'],['department','taskCount','completedTasks','overdueTasks','checklistCount','violationCount'],data.rows);break
    case 'tasks':plain(key,['Công việc','Thực hiện','Hạn','Trạng thái','Phê duyệt'],['title','assignee','endDate','status','approvalStatus'],data.tasks);break
    case 'issues':plain(key,['Tồn tại','Phương án','Phụ trách','Hạn'],['issue','action','owner','deadline'],data.issues);break
-   case 'next':plain(key,['Nội dung','Phụ trách','Từ ngày','Đến ngày','Trạng thái'],['title','owner','fromDate','toDate','status'],data.nextWeekPlan);break
+   case 'next':plain(key,['Nội dung','Phụ trách','Từ ngày','Đến ngày','Trạng thái'],['content','owner','fromDate','toDate','status'],data.nextWeekPlan);break
    case 'opinions':plain(key,['Bộ phận','Mẫu phiếu','Ý kiến'],['department','formName','opinion'],data.opinions);break
    case 'errors':plain(key,['Loại','Lỗi','Số lần','Cảnh báo'],['type','errorName','count','alertLabel'],[...data.errorStats.map((r:Row)=>({...r,type:'Thường quy'})),...data.suddenErrorStats.map((r:Row)=>({...r,type:'Vi phạm'}))]);break
    case 'staff':case 'content':{
@@ -41,12 +44,13 @@ function addBriefingChartSlides(deck:any,section:Section,scope:string,period:str
     valAxisMinVal:0,valAxisMaxVal:100,showValue:false})
  }
 }
-export async function POST(req:Request){
+export async function POST(req:Request){return measured(()=>handlePost(req))}
+async function handlePost(req:Request){
  const user=await actor()
  if(!user||req.headers.get('origin')!==new URL(req.url).origin)return Response.json({error:'Thiếu quyền xuất báo cáo tổng hợp'},{status:403})
  const exportScope=await featureScope(user,'reports','export')
  if(exportScope==='none')return Response.json({error:'Chưa được cấp quyền xuất Excel/PowerPoint.'},{status:403})
- const {format,keys,departments,filters,layout='detailed',theme='lagoon'}=await req.json()
+ const {format,keys,departments,filters,layout='detailed',theme='ocean'}=await req.json()
  if(!Array.isArray(departments)||!filters||typeof filters!=='object'||Array.isArray(filters))return Response.json({error:'Bộ lọc báo cáo không hợp lệ'},{status:400})
  if(typeof theme!=='string'||!Object.hasOwn(themes,theme)||!['summary','detailed'].includes(layout)||!['pptx','xlsx'].includes(format)||!Array.isArray(keys)||!keys.length||keys.length>8||new Set(keys).size!==keys.length||!keys.every(k=>Object.hasOwn(sectionTitles,k))||!Array.isArray(departments)||departments.length>24||!departments.every(d=>typeof d==='string'&&d.trim().length>0&&d.length<=160))return Response.json({error:'Lựa chọn xuất không hợp lệ'},{status:400})
  if(exportScope!=='hospital'){
@@ -71,7 +75,9 @@ export async function POST(req:Request){
   url.searchParams.set('department',department)
   const response=await reports(new Request(url));if(!response.ok)return response
   const data=await response.json()
-  groups.push({metrics:briefingMetrics(data.summary||{}),progress:departmentProgress(data.rows||[]),name:[data.reportHero?.department||data.filters?.department||department||'Toàn khoa KSNK',data.filters?.person].filter(Boolean).join(' · '),title:data.reportHero?.title||'Báo cáo giao ban KSNK',slogan:data.reportHero?.slogan||'',accent:(data.reportHero?.accent||'#17416F').slice(1),sections:sections(data,keys,settings.data?.data?.scale||defaults)})
+  const linked:Record<SectionKey,Topic[]>={overview:['overview'],tasks:['tasks'],issues:['incidents','issues'],errors:['routine','sudden'],staff:['matrix'],content:['matrix'],opinions:['opinions'],next:['next-week']}
+  const findings=[...new Set((keys as SectionKey[]).flatMap(k=>linked[k]))].map(id=>finding(id,data))
+  groups.push({briefs:keys.includes('content')||keys.includes('staff')?checklistBriefs(data):[],findings,metrics:briefingMetrics(data.summary||{}),progress:departmentProgress(data.rows||[]),name:[data.reportHero?.department||data.filters?.department||department||'Toàn khoa KSNK',data.filters?.person].filter(Boolean).join(' · '),title:data.reportHero?.title||'Báo cáo giao ban KSNK',slogan:data.reportHero?.slogan||'',accent:(data.reportHero?.accent||'#1769E0').slice(1),sections:sections(data,keys,settings.data?.data?.scale||defaults)})
  }
  const period=[filters?.from,filters?.to].join(' – ')
  let bytes:ArrayBuffer
@@ -86,6 +92,11 @@ export async function POST(req:Request){
    ws.addRows([[g.title],[g.name,period],[sec.title],sec.columns,...sec.rows])
    ws.views=[{state:'frozen',ySplit:titleRow}];ws.columns.forEach(c=>{c.width=24;c.alignment={wrapText:true}})
    ws.getRow(titleRow).font={bold:true};sec.columns.forEach((name,j)=>{if(name.endsWith('(%)'))for(let i=titleRow+1;i<=ws.rowCount;i++){const cell=ws.getCell(i,j+1);if(typeof cell.value==='number'){cell.value/=100;cell.numFmt='0.0%'}}})
+  }
+  for(const g of groups)if(g.briefs.length){
+   const sheet=book.addWorksheet((book.worksheets.length+1)+' Kết luận bảng kiểm')
+   sheet.addRows([[g.name,period],['Bảng kiểm','Tỷ lệ đạt','Kết luận','Kiến nghị','Ý kiến đã lưu'],...g.briefs.map(b=>[b.title,b.rate,b.conclusion,b.recommendation,b.opinion])])
+   sheet.columns.forEach(c=>{c.width=38;c.alignment={wrapText:true}})
   }
   bytes=await book.xlsx.writeBuffer() as ArrayBuffer
  }else{
@@ -114,6 +125,8 @@ export async function POST(req:Request){
     const heading=sec.title+(limited.length<sec.rows.length?' · '+limited.length+' dòng đầu':'')
     tablePages(deck,heading,g.name,period,sec.columns,rows,next,sec.rows.length,emphasis)
    }
+   briefSlides(deck,g.briefs,g.name,period,next)
+   actionSlides(deck,g.findings,g.name,period,next)
   }
   bytes=await deck.write({outputType:'arraybuffer'}) as ArrayBuffer
  }

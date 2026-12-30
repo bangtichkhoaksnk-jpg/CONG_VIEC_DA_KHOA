@@ -87,7 +87,7 @@ export default function Resources({meeting,who}:{meeting:boolean;who:string}){
  const shown=grid?items.filter(r=>!focus||+new Date(r.starts)<+midnight(add(focus,1))&&+new Date(r.ends)>+midnight(focus)):items.slice(0,50)
  const selected=others.filter(p=>norm(p.name+' '+p.department).includes(norm(q)))
  return <main className="hub">
- <nav><a href="/da-khoa"><ArrowLeft/> Tổng quan</a><a aria-current={meeting} href="?work=meeting"><CalendarDays/> Lịch họp</a><a aria-current={!meeting} href="?work=document"><Files/> Kho tài liệu</a></nav>
+ <nav><a href="/ngoai-khoa"><ArrowLeft/> Tổng quan</a><a aria-current={meeting} href="?work=meeting"><CalendarDays/> Lịch họp</a><a aria-current={!meeting} href="?work=document"><Files/> Kho tài liệu</a></nav>
  <header><div><small>NGOẠI KHOA 115 · KSNK</small><h1>{meeting?'Lịch họp':'Kho tài liệu'}</h1><p>{meeting?'Giờ Việt Nam · Lịch của tôi và các cuộc họp được mời':'Tệp và liên kết được chia sẻ với tôi hoặc do tôi quản lý'}</p></div>
  {!trash&&!minutes&&<button className="primary" onClick={()=>begin()}><Plus/>{meeting?'Đặt lịch họp':'Thêm tài liệu'}</button>}</header>
  <div className="hub-tools"><label><Search/><input type="search" placeholder="Tìm tiêu đề, nội dung…" value={term} onChange={e=>{reset();find(e.target.value)}}/></label>
@@ -115,7 +115,7 @@ export default function Resources({meeting,who}:{meeting:boolean;who:string}){
  <div className="hub-tools">{!trash&&<>
  {meetingItem&&<><button onClick={()=>calendar(r)}>Thêm vào lịch cá nhân</button>
  {!mine&&Object.entries(replies).map(([reply,label])=><button key={reply} aria-pressed={reply===(x.replies?.[who]||'pending')} disabled={busy} onClick={()=>run(async()=>patch(await request({op:'reply',id:r.id,rev:r.rev,reply})))}>{label}</button>)}
- {mine&&<button onClick={()=>{sessionStorage.setItem('meeting-task-'+who,JSON.stringify({id:r.id}));location.href='/da-khoa?work=task'}}>Giao việc sau họp</button>}</>}
+ {mine&&<button onClick={()=>{sessionStorage.setItem('meeting-task-'+who,JSON.stringify({id:r.id}));location.href='/ngoai-khoa?work=task'}}>Giao việc sau họp</button>}</>}
  {!meetingItem&&/^https:\/\//i.test(r.detail)&&<a href={r.detail} target="_blank" rel="noreferrer">Mở liên kết ↗</a>}
  {x.hasFile&&<>{/\.(pdf|png|jpe?g)$/i.test(x.filename)&&<button onClick={()=>file(r,undefined,x.filename,true)}>Xem trước</button>}<button onClick={()=>file(r)}>Tải tệp</button></>}
  {mine&&<button onClick={()=>begin(r)}>{meetingItem?'Sửa / Ghi biên bản':'Sửa / Thay tệp'}</button>}

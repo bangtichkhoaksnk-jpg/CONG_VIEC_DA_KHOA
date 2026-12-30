@@ -1,3 +1,4 @@
+import {measured} from '../../../lib/cpu-budget'
 import {effectiveTaskCompleted} from '../../../lib/task-evaluation';
 import {managedDepartments,managesDepartment} from '../../../lib/feature-permissions';
 import {staffPosition,staffEmploymentStatus,roleAllowedByPosition} from '../../../lib/staff-roles';
@@ -35,8 +36,9 @@ async function dispatch(req:Request){
  }return result;
  }
  if(b.action==='me'){
- const directory=await people(a.admin);
- const reviewers=await client.from('cx_people').select('id').eq('unit',unit).eq('can_approve_work',true).eq('active',true);
+ const [directory,reviewers]=await Promise.all([
+  people(a.admin),client.from('cx_people').select('id').eq('unit',unit).eq('can_approve_work',true).eq('active',true)
+ ]);
  const granted=new Set((reviewers.data||[]).map(p=>p.id));
  return {me:a,reviewSettingsReady:!reviewers.error,people:directory.map(p=>({...p,can_approve_work:granted.has(p.id)}))};
  }
@@ -167,7 +169,11 @@ async function dispatch(req:Request){
  const sources=new Map(fields.map(row=>[Number(row.id),row.data as Record<string,string>]));
  return page.map(row=>{
   const source=sources.get(Number(row.item.source_row));
-  return {...row,item:{...row.item,...byId.get(String(row.item.id)),...(kind==='task'&&source&&effectiveTaskCompleted(source)?{status:'Hoàn thành'}:{}),lead:source?.['Phụ trách chính']||'',deadline:source?.['Hạn hoàn thành']||''}};
+  return {...row,item:{...row.item,...byId.get(String(row.item.id)),...(kind==='task'&&source&&effectiveTaskCompleted(source)?{status:'Hoàn thành'}:{}),dept:source?.['Bộ phận']||source?.['Thuộc bộ phận']||'',
+   start:source?.['Ngày bắt đầu']||'',priority:source?.['Mức độ ưu tiên']||source?.['Mức ưu tiên']||'',
+   assigned:source?.['Ngày giao việc']||source?.['Ngày phân công']||source?.['Ngày tạo công việc']||source?.['Ngày tạo']||source?.['Thời gian tạo']||source?.['Created At']||source?.created_at||source?.['Ngày giao']||source?.['Ngày bắt đầu']||'',
+   waiting:['chờ phê duyệt','chờ quản lý phản hồi','chờ quản lý phê duyệt'].includes(String(source?.['Trạng thái phê duyệt']||source?.['Trạng thái xin ý kiến']||'').trim().toLowerCase()),
+   lead:source?.['Phụ trách chính']||'',deadline:source?.['Hạn hoàn thành']||''}};
  });
  }
  if(b.action==='workRows')return workPage(b.kind,b.offset)
@@ -359,7 +365,8 @@ async function dispatch(req:Request){
  }
  throw new Fail('Thao tác không hợp lệ');
 }
-export async function POST(req:Request){
+export async function POST(req:Request){return measured(()=>handlePost(req))}
+async function handlePost(req:Request){
  try{return Response.json(await dispatch(req),{headers:{'Cache-Control':'private, no-store'}});}
  catch(e){if(e instanceof Fail)return Response.json({error:e.message},{status:e.status});
  console.error('connect',typeof e==='object'&&e&&'code'in e?e.code:'request');

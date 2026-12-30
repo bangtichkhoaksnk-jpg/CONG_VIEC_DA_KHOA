@@ -68,7 +68,8 @@ export function defaultFeatureScope(person:Person,feature:Feature,action:Action)
   return lead&&action!=='delete'?'team':'none'
  }
  if(['plans','issues'].includes(feature)&&['create','edit'].includes(action)&&!chief&&!lead)return 'self'
- if(feature==='reminders'&&['create','delete'].includes(action)&&!chief&&!lead)return 'self'
+ if((feature==='tasks'||feature==='reminders')&&action==='create'&&!chief&&!lead)return 'self'
+ if(feature==='reminders'&&action==='delete'&&!chief&&!lead)return 'self'
  if(feature==='tasks'&&action==='approve')
   return workCanEdit&&Boolean(person.can_approve_work)&&(chief||lead)?base:'none' // Actual approval also needs the named reviewer.
  if(['create','edit','delete'].includes(action))return workCanEdit?(chief?'hospital':lead?'team':'none'):'none'
@@ -104,6 +105,7 @@ export function effectiveMatrix(person:Person,overrides:GrantMatrix={},legacy?:{
   // Role ceilings apply to inherited defaults, not to grants written by the audited RPC.
   // Approval is never a generic delegation: reviewer eligibility remains mandatory.
   if(feature==='tasks'&&!person.admin&&!(person.can_approve_work&&person.work_edit&&(person.legacy_operator||person.team_lead&&person.work_role_reviewed)))row.approve='none'
+  if(feature==='tasks'&&!person.admin&&row.approve==='hospital'&&roleOf(person)==='deputy')row.approve='team'
   const read=row.view||'none'
   for(const action of actions){
    if(action!=='view'&&scopeRank(row[action]||'none')>scopeRank(read))row[action]=read
@@ -137,13 +139,13 @@ export function validateMatrix(input:unknown):GrantMatrix{
 }
 export async function featureMatrix(person:Person){
  let overrides:GrantMatrix={}
- const result=await db().from('nk_feature_permissions').select('grants').eq('person',person.id).maybeSingle()
- if(result.error&&!['42P01','PGRST205'].includes(result.error.code))throw result.error
- if(result.data?.grants&&typeof result.data.grants==='object')overrides=result.data.grants as GrantMatrix
- const [old,rolePolicy]=await Promise.all([
+ const [result,old,rolePolicy]=await Promise.all([
+  db().from('nk_feature_permissions').select('grants').eq('person',person.id).maybeSingle(),
   db().from('nk_report_permissions').select('scope,can_export').eq('person',person.id).maybeSingle(),
   db().from('nk_role_permission_defaults').select('grants').eq('role',roleOf(person)).maybeSingle()
  ])
+ if(result.error&&!['42P01','PGRST205'].includes(result.error.code))throw result.error
+ if(result.data?.grants&&typeof result.data.grants==='object')overrides=result.data.grants as GrantMatrix
  if(old.error&&!['42P01','PGRST205'].includes(old.error.code))throw old.error
  if(rolePolicy.error&&!['42P01','PGRST205'].includes(rolePolicy.error.code))throw rolePolicy.error
  return effectiveMatrix(person,overrides,old.data as {scope:Scope;can_export:boolean}|null,(rolePolicy.data?.grants||{}) as GrantMatrix)

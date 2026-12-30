@@ -65,6 +65,7 @@ export default function PermissionMatrix(){
  ]
  const scopedOptions=(feature:string,action:Action)=>Object.keys(captions).filter(x=>
   rank[x as Scope]<=rank[ceiling] &&
+  !(feature==='tasks'&&action==='approve'&&(x==='self'||(x==='hospital'&&selected?.policyName==='Phó khoa'))) &&
   !(feature==='tasks'&&action==='approve'&&x!=='none'&&!(selected?.can_approve_work&&selected?.work_edit&&(selected.legacy_operator||selected.team_lead&&selected.work_role_reviewed)))
  ) as Scope[]
  const canEdit=(feature:string,action:Action)=>selected&&scopedOptions(feature,action).length>0
@@ -105,10 +106,11 @@ export default function PermissionMatrix(){
    <label>Tìm theo họ tên, mã nhân viên, tài khoản, chức vụ, bộ phận<input type="search" autoComplete="off" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nhập từ khóa tìm nhân viên…"/></label>
    <label>Chọn nhân viên<select value={person} onChange={e=>choose(e.target.value)}><option value="">— Chọn nhân viên để cấp quyền —</option>{filtered.map(p=><option key={p.id} value={p.id}>{p.name} · {p.hrPosition} · {p.staff_code} · {p.department}{p.active?'':p.pending_login?' · Chờ kích hoạt':' · Đã khóa'}</option>)}{selected&&!filtered.some(p=>p.id===selected.id)&&<option value={selected.id}>{selected.name} (đang chọn)</option>}</select></label>
   </div>
-  {selected&&!selected.active&&<p>{selected.name} · {selected.pending_login?'Chờ kích hoạt':'Tài khoản đang khóa'}. <a target="_top" href={'/da-khoa?work=admin&employee='+encodeURIComponent(selected.id)}>Mở tài khoản nhân sự</a></p>}
+  {selected&&!selected.active&&<p>{selected.name} · {selected.pending_login?'Chờ kích hoạt':'Tài khoản đang khóa'}. <a target="_top" href={'/ngoai-khoa?work=admin&employee='+encodeURIComponent(selected.id)}>Mở tài khoản nhân sự</a></p>}
   {selected?.active&&<>
    <p>Chức vụ nhân sự: <b>{selected.hrPosition}</b> · Chính sách quyền đang áp dụng: <b>{selected.policyName}</b> · Tài khoản CONNECT: <b>{selected.username}</b></p>
-   {tidy(selected.hrPosition)!==tidy(selected.policyName)&&<p role="alert" className="pmatrix-unsaved">Chức vụ và quyền nghiệp vụ chưa khớp. <a target="_top" href={'/da-khoa?work=admin&employee='+encodeURIComponent(selected.id)}>Kiểm tra tài khoản và xác nhận chức vụ</a>. Hệ thống không tự nâng quyền.</p>}
+   <p>Phê duyệt khi được chỉ định · {selected.effective?.tasks?.approve==='hospital'?'Toàn khoa':selected.effective?.tasks?.approve==='team'?'Bộ phận phụ trách · '+(selected.managed_departments?.join(', ')||selected.team_department||selected.department):'Chưa có quyền duyệt'} · <a target="_top" href={'/ngoai-khoa?work=admin&employee='+encodeURIComponent(selected.id)}>Kiểm tra quyền tài khoản</a></p>
+   {tidy(selected.hrPosition)!==tidy(selected.policyName)&&<p role="alert" className="pmatrix-unsaved">Chức vụ và quyền nghiệp vụ chưa khớp. <a target="_top" href={'/ngoai-khoa?work=admin&employee='+encodeURIComponent(selected.id)}>Kiểm tra tài khoản và xác nhận chức vụ</a>. Hệ thống không tự nâng quyền.</p>}
    <div className="pmatrix-toolbar">
     <div><b>Ủy quyền nhanh: Chỉ xem Toàn khoa</b><p>Áp dụng riêng cho phân hệ chọn dưới đây; giữ nguyên quyền Thêm, Sửa, Xóa, Phê duyệt và Xuất báo cáo.</p></div>
     <div className="pmatrix-quick">

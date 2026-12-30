@@ -4,7 +4,7 @@ import type {briefingMetrics} from './briefing-progress'
 export const themes={
  lagoon:{name:'Xanh ngọc',base:'103B50',accent:'087D7B',pop:'FFB55F',glow:'61D6C0',blue:'3977D8',mist:'EAF7F6',purple:'7653B7'},
  iris:{name:'Tím lam',base:'28224D',accent:'6547B9',pop:'FF9877',glow:'BCACFF',blue:'5B61D8',mist:'F2EFFC',purple:'A74385'},
- ocean:{name:'Xanh biển',base:'122F64',accent:'1A60AC',pop:'FFD066',glow:'64C4FB',blue:'2C69B7',mist:'EDF5FF',purple:'6746AE'}
+ ocean:{name:'Xanh dương KSNK 115',base:'1558CB',accent:'1769E0',pop:'FFD066',glow:'90D4FF',blue:'2563EB',mist:'EFF5FF',purple:'6746AE'}
 } as const
 export type ThemeKey=keyof typeof themes
 type Deck=PptxGenJS
@@ -16,9 +16,9 @@ export function design(deck:Deck,key:ThemeKey){
  deck.layout='LAYOUT_WIDE'
  deck.author='Khoa Kiểm soát nhiễm khuẩn · Bệnh viện Ngoại khoa 115 Nghệ An'
  deck.theme={headFontFace:'Arial',bodyFontFace:'Arial'}
- styles.set(deck,themes[key]||themes.lagoon)
+ styles.set(deck,themes[key]||themes.ocean)
 }
-export function palette(deck:Deck){return styles.get(deck)||themes.lagoon}
+export function palette(deck:Deck){return styles.get(deck)||themes.ocean}
 export function dateLabel(value:string){return value.replace(/(\d{4})-(\d{2})-(\d{2})/g,'$3/$2/$1')}
 function label(slide:Slide,text:string,x:number,y:number,w:number,h:number,size:number,color=ink,bold=false,align:'left'|'right'|'center'='left'){
  slide.addText(text,{x,y,w,h,margin:0,align,valign:'middle',color,fontFace:'Arial',fontSize:size,bold,fit:'shrink',paraSpaceAfter:0})
@@ -70,7 +70,7 @@ export function summarySlide(deck:Deck,scope:string,period:string,page:number,me
  label(s,'Tỷ lệ hoàn thành',.7,2.34,4.65,.4,18,p.base,true,'center')
  if(valid){
   s.addChart(deck.ChartType.doughnut,[{name:'Công việc',labels:['Hoàn thành','Chưa hoàn thành'],values:[done,total-done]}],
-   {x:1.45,y:2.96,w:3.14,h:3.14,holeSize:78,showLegend:false,showTitle:false,showValue:false,showPercent:false,chartColors:['0C9785','DEE8F0']})
+   {x:1.45,y:2.96,w:3.14,h:3.14,holeSize:78,showLegend:false,showTitle:false,showValue:false,showPercent:false,chartColors:['16774E','DEE8F0']})
  }
  // The percentage is the label in the centre of the native doughnut chart.
  label(s,valid?(100*done/total).toLocaleString('vi-VN',{maximumFractionDigits:1})+'%':'—',1.9,4.22,2.25,.58,25,p.base,true,'center')
@@ -130,5 +130,41 @@ export function tablePages(deck:Deck,title:string,scope:string,period:string,hea
    }
   })
   flush()
+ }
+}
+
+import type {Finding} from './report-actions'
+export function actionSlides(deck:Deck,items:Finding[],scope:string,period:string,next:()=>number){
+ const p=palette(deck)
+ const tone=(f:Finding)=>f.state==='Rà soát'?'AE3848':f.state==='Theo dõi'?p.accent:'596D82'
+ for(const f of items){
+  const slide=sectionSlide(deck,f.title,scope,period,next())
+  label(slide,'Nhận xét chuyên môn',.7,2.14,8,.36,16,p.blue,true)
+  label(slide,f.state,9.9,2.14,2.7,.36,14,tone(f),true,'right')
+  label(slide,f.result,.7,2.58,11.9,.57,20,p.base,true)
+  label(slide,f.analysis,.7,3.18,11.9,.76,16,ink)
+  block(deck,slide,.69,4.08,11.94,1.39,p.mist)
+  block(deck,slide,.69,4.08,.07,1.39,p.accent)
+  label(slide,'Hướng khắc phục đề xuất',.95,4.17,11.3,.34,14,p.base,true)
+  label(slide,f.action,.95,4.52,11.36,.83,16,ink)
+  ;[['Đầu mối đề xuất',f.owner],['Mốc kiểm tra',f.when],['Minh chứng cần có',f.proof]].forEach(([k,v],i)=>{
+   const x=[.7,4.4,7.86][i],w=[3.54,3.28,4.73][i]
+   label(slide,k,x,5.72,w,.3,13,p.blue,true)
+   label(slide,v,x,6.06,w,.71,13,ink)
+  })
+ }
+ if(!items.length)return
+ const urgent=items.filter(f=>f.state==='Rà soát'),missing=items.filter(f=>f.state==='Chưa đánh giá')
+ const queue=urgent.length?urgent:missing.length?missing:items
+ for(let j=0;j<queue.length;j+=4){
+  const s=sectionSlide(deck,j===0?'Kết luận và kiến nghị':'Theo dõi khắc phục · tiếp theo',scope,period,next())
+  label(s,items.length+' mục đã chọn   /   '+urgent.length+' cần rà soát   /   '+missing.length+' chưa đánh giá   /   '+(items.length-urgent.length-missing.length)+' theo dõi',.74,2.12,11.8,.4,16,p.base,true)
+  queue.slice(j,j+4).forEach((f,i)=>{
+   const y=2.65+i*.94
+   block(deck,s,.7,y,.055,.83,tone(f))
+   label(s,f.title,.91,y,3.6,.8,14,p.base,true)
+   label(s,f.action,4.6,y,7.9,.8,13,ink)
+  })
+  label(s,'Khi chốt giao ban, xác nhận người nhận việc, ngày hoàn tất và minh chứng tái kiểm.',.74,6.53,11.8,.35,13,p.accent,true)
  }
 }

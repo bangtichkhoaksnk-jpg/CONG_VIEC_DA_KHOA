@@ -1,4 +1,5 @@
-'use client'
+'use client';
+import {readPressure,backgroundDelay} from '../lib/load-policy'
 import {useEffect,useRef,useState} from 'react'
 import {Bell, Volume2, VolumeX, LogOut, MessageCircleMore} from 'lucide-react'
 import {createPortal} from 'react-dom'
@@ -9,9 +10,10 @@ const labels:Record<string,string>={task:'Giao việc',reminder:'Nhắc việc',
 const RING_CHOICE_KEY='ksnk.notification.ring.enabled.v1'
 
 const RING_VOLUME_KEY='ksnk.notification.ring.volume.v1'
-const link=(kind:string,id='')=>'/da-khoa?work='+kind+(id?'&thread='+encodeURIComponent(id):'')
+const link=(kind:string,id='')=>'/ngoai-khoa?work='+kind+(id?'&thread='+encodeURIComponent(id):'')
 async function load(body:object){
  const r=await fetch('/api/connect',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ readPressure(r)
  if(!r.ok)throw Error('Không tải được thông báo.')
  return r.json()
 }
@@ -74,7 +76,7 @@ export default function Dock({who}:{who:string}){
    if(document.hidden||busy)return
    busy=true
    try{const [counts,list]=await Promise.all([load({action:'inbox'}),open?load({action:'workAlerts',kind:'all',offset}):null]);if(!active)return
-    setBadges(Object.fromEntries(counts.badges.map((r:{kind:string;unread:number})=>[r.kind,Number(r.unread)])));if(list)setAlerts(list);setEvents(counts.events);setError('')
+    setBadges(Object.fromEntries(counts.badges.map((r:{kind:string;unread:number})=>[r.kind,Number(r.unread)])));if(list)setAlerts(list);setEvents(counts.events);setError('');lastSuccess=Date.now()
     const key=counts.latest?String(counts.latest.id)+'/'+String(counts.latest.seq):''
     const first= !firstFetch.current
     firstFetch.current=true
@@ -94,11 +96,26 @@ export default function Dock({who}:{who:string}){
     }
    }catch(e){if(active)setError(String(e))}finally{busy=false}
   }
-  const onMessage=(event:MessageEvent)=>{
-   if(event.origin===location.origin&&['ksnk-work-read','ksnk-work-updated'].includes(event.data?.type))void refresh()
+  let timer=0,lastSuccess=0
+  const requestSync=(event?:Event)=>{
+   if((event?.type==='focus'||event?.type==='visibilitychange')&&Date.now()-lastSuccess<15000)return
+   if(document.hidden||timer)return
+   timer=window.setTimeout(()=>{timer=0;void refresh()},backgroundDelay(150))
   }
+  const onMessage=(event:MessageEvent)=>{
+   if(event.origin===location.origin&&['ksnk-work-read','ksnk-work-updated'].includes(event.data?.type))requestSync()
+  }
+  const events=['focus','ksnk-live','ksnk-chat']
   window.addEventListener('message',onMessage)
-  void refresh();window.addEventListener('focus',refresh);window.addEventListener('ksnk-live',refresh);window.addEventListener('ksnk-chat',refresh);return()=>{active=false;window.removeEventListener('focus',refresh);window.removeEventListener('ksnk-live',refresh);window.removeEventListener('ksnk-chat',refresh);window.removeEventListener('message',onMessage)}
+  document.addEventListener('visibilitychange',requestSync)
+  events.forEach(k=>window.addEventListener(k,requestSync))
+  void refresh()
+  return ()=>{
+   active=false;clearTimeout(timer)
+   events.forEach(k=>window.removeEventListener(k,requestSync))
+   document.removeEventListener('visibilitychange',requestSync)
+   window.removeEventListener('message',onMessage)
+  }
  },[open,offset])
  async function ack(id:number,handled:boolean){try{await load({action:'ackEvent',eventId:id,handled});setEvents(old=>handled?old.filter(e=>e.id!==id):old.map(e=>e.id===id?{...e,read_at:new Date().toISOString()}:e))}catch(e){setError(String(e))}}
  const unread=Object.values(badges).reduce((a,b)=>a+b,0)+Number(events[0]?.unread_total??events.filter(e=>!e.read_at).length)

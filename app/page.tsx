@@ -3,5 +3,5 @@ import {actor} from '../lib/auth';
 
 export default async function Home(){
  const user=await actor();
- redirect(user?'/da-khoa':'/connect/index.html');
+ redirect(user?'/ngoai-khoa':'/connect/index.html');
 }

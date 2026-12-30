@@ -1,5 +1,5 @@
 begin;
--- Chỉ dùng cho dự án Đa khoa đã kiểm tra trước khi cài mới.
+-- Chỉ dùng cho dự án Ngoại khoa đã kiểm tra trước khi cài mới.
 -- Nếu đã có đối tượng nghiệp vụ, dừng toàn bộ giao dịch để bảo toàn dữ liệu.
 do $$ begin
  if exists (
@@ -92,7 +92,7 @@ alter table public.ksnk_settings enable row level security;
 alter table public.ksnk_evidence enable row level security;
 
 insert into public.ksnk_settings(id,hospital_name)
-values(1,'BỆNH VIỆN ĐA KHOA 115 NGHỆ AN')
+values(1,'BỆNH VIỆN NGOẠI KHOA 115 NGHỆ AN')
 on conflict (id) do nothing;
 
 insert into storage.buckets(id,name,public)
@@ -281,8 +281,8 @@ create or replace function cx_key(v text) returns text language sql immutable as
 $$;
 create or replace function cx_source_unit(d jsonb) returns text language sql immutable as $$
  select case cx_key(coalesce(nullif(d->>'unitId',''),nullif(d->>'Đơn vị',''),d->>'Bệnh viện'))
- when '' then 'general' when 'general' then 'general' when 'đa khoa' then 'general'
- when 'bệnh viện đa khoa 115 nghệ an' then 'general' 
+ when '' then 'general' when 'general' then 'general' when 'ngoại khoa' then 'general'
+ when 'bệnh viện ngoại khoa 115 nghệ an' then 'general' 
  
  when 'company' then 'company' when 'tổng công ty' then 'company'
  when 'công ty cổ phần bệnh viện 115 nghệ an' then 'company' end
@@ -410,7 +410,7 @@ begin
 end $$;
 revoke all on function cx_confirm_role(bigint,text,text,boolean,bigint) from public,anon,authenticated;
 grant execute on function cx_confirm_role(bigint,text,text,boolean,bigint) to service_role;
--- Bảng công việc chung cho sổ Đa khoa và CONNECT.
+-- Bảng công việc chung cho sổ Ngoại khoa và CONNECT.
 alter table cx_people add column if not exists pending_login boolean not null default false;
 alter table cx_threads add column if not exists source_row bigint;
 alter table cx_threads add column if not exists legacy_id_is_connect boolean not null default false;
@@ -516,8 +516,8 @@ begin
  perform cx_refresh_native(new,old);
  else perform cx_import_work(new);end if;
  if tg_op='INSERT' or new.data is distinct from old.data then
- perform cx_append(t.id,null,case when tg_op='UPDATE' then 'Phiếu đã được cập nhật trong hệ thống Đa khoa.'
- when t.kind='task' then 'Có giao việc mới từ hệ thống Đa khoa.' else 'Có nhắc việc mới từ hệ thống Đa khoa.' end,
+ perform cx_append(t.id,null,case when tg_op='UPDATE' then 'Phiếu đã được cập nhật trong hệ thống Ngoại khoa.'
+ when t.kind='task' then 'Có giao việc mới từ hệ thống Ngoại khoa.' else 'Có nhắc việc mới từ hệ thống Ngoại khoa.' end,
  '[]',gen_random_uuid()) from cx_threads t where t.source_row=new.id;
  end if;
  end if;
@@ -588,11 +588,11 @@ language sql stable as $$
 $$;
 
 -- Announce outstanding records once on installation, preserving prior reads.
-select cx_append(t.id,null,'Đã đồng bộ phiếu đang theo dõi từ hệ thống Đa khoa.','[]',t.id)
+select cx_append(t.id,null,'Đã đồng bộ phiếu đang theo dõi từ hệ thống Ngoại khoa.','[]',t.id)
 from cx_threads t where t.source_row is not null and not t.legacy_id_is_connect and t.status<>'Hoàn thành'
 and cardinality(t.units)>0 and t.seq=0;
 -- Nâng cấp từ bản đã có cong_viec_chung.sql.
-update cx_people set unit='general',name=case when name='Quản trị Tổng công ty' then 'Quản trị Bệnh viện Đa khoa' else name end,version=gen_random_uuid()
+update cx_people set unit='general',name=case when name='Quản trị Tổng công ty' then 'Quản trị Bệnh viện Ngoại khoa' else name end,version=gen_random_uuid()
 where username='admin' and admin and unit='company' and staff_code is null;
 
 create or replace view nk_legacy_rows with (security_invoker=true) as
@@ -2899,3 +2899,16 @@ grant execute on function public.nk_hr_lock_resigned_account(),
 -- PostgREST nhận thông báo sau khi giao dịch cài đặt thành công.
 notify pgrst, 'reload schema';
 commit;
+-- Keep individual revocations and narrow deputy approval even if view is delegated across the hospital.
+DO $patch$
+DECLARE
+ original text := pg_get_functiondef('public.nk_approval_scope(public.cx_people,text)'::regprocedure);
+ marker text := $before$then case when grant_scope='team' or view_scope='team'$before$;
+ replacement text := $after$then case when p.position_policy='deputy' or grant_scope='team' or view_scope='team'$after$;
+BEGIN
+ if strpos(original,replacement)>0 then return; end if;
+ if strpos(original,marker)=0 then raise exception 'Unexpected approval policy';end if;
+ execute replace(original,marker,replacement);
+END
+$patch$;
+
