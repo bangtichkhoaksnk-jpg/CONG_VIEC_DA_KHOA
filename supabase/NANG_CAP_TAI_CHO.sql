@@ -124,8 +124,8 @@ create or replace function cx_key(v text) returns text language sql immutable as
 $$;
 create or replace function cx_source_unit(d jsonb) returns text language sql immutable as $$
  select case cx_key(coalesce(nullif(d->>'unitId',''),nullif(d->>'Đơn vị',''),d->>'Bệnh viện'))
- when '' then 'general' when 'general' then 'general' when 'ngoại khoa' then 'general'
- when 'bệnh viện ngoại khoa 115 nghệ an' then 'general' 
+ when '' then 'general' when 'general' then 'general' when 'đa khoa' then 'general'
+ when 'bệnh viện đa khoa 115 nghệ an' then 'general'
  
  when 'company' then 'company' when 'tổng công ty' then 'company'
  when 'công ty cổ phần bệnh viện 115 nghệ an' then 'company' end
@@ -253,7 +253,7 @@ begin
 end $$;
 revoke all on function cx_confirm_role(bigint,text,text,boolean,bigint) from public,anon,authenticated;
 grant execute on function cx_confirm_role(bigint,text,text,boolean,bigint) to service_role;
--- Bảng công việc chung cho sổ Ngoại khoa và CONNECT.
+-- Bảng công việc chung cho sổ Đa khoa và CONNECT.
 alter table cx_people add column if not exists pending_login boolean not null default false;
 alter table cx_threads add column if not exists source_row bigint;
 alter table cx_threads add column if not exists legacy_id_is_connect boolean not null default false;
@@ -359,8 +359,8 @@ begin
  perform cx_refresh_native(new,old);
  else perform cx_import_work(new);end if;
  if tg_op='INSERT' or new.data is distinct from old.data then
- perform cx_append(t.id,null,case when tg_op='UPDATE' then 'Phiếu đã được cập nhật trong hệ thống Ngoại khoa.'
- when t.kind='task' then 'Có giao việc mới từ hệ thống Ngoại khoa.' else 'Có nhắc việc mới từ hệ thống Ngoại khoa.' end,
+ perform cx_append(t.id,null,case when tg_op='UPDATE' then 'Phiếu đã được cập nhật trong hệ thống Đa khoa.'
+ when t.kind='task' then 'Có giao việc mới từ hệ thống Đa khoa.' else 'Có nhắc việc mới từ hệ thống Đa khoa.' end,
  '[]',gen_random_uuid()) from cx_threads t where t.source_row=new.id;
  end if;
  end if;
@@ -431,12 +431,12 @@ language sql stable as $$
 $$;
 
 -- Announce outstanding records once on installation, preserving prior reads.
-select cx_append(t.id,null,'Đã đồng bộ phiếu đang theo dõi từ hệ thống Ngoại khoa.','[]',t.id)
+select cx_append(t.id,null,'Đã đồng bộ phiếu đang theo dõi từ hệ thống Đa khoa.','[]',t.id)
 from cx_threads t where t.source_row is not null and not t.legacy_id_is_connect and t.status<>'Hoàn thành'
 and cardinality(t.units)>0 and t.seq=0;
 
 -- Nâng cấp từ bản đã có cong_viec_chung.sql.
-update cx_people set unit='general',name=case when name='Quản trị Tổng công ty' then 'Quản trị Bệnh viện Ngoại khoa' else name end,version=gen_random_uuid()
+update cx_people set unit='general',name=case when name='Quản trị Tổng công ty' then 'Quản trị Bệnh viện Đa khoa' else name end,version=gen_random_uuid()
 where username='admin' and admin and unit='company' and staff_code is null;
 
 create or replace view nk_legacy_rows with (security_invoker=true) as

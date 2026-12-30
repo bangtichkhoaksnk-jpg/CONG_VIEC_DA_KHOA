@@ -3,9 +3,9 @@ const fs=require('node:fs')
 const vm=require('node:vm')
 const ts=require('typescript')
 const people=[
- {id:'h',name:'Trần Thị Hiếu',unit:'general',active:true,admin:false,team_lead:true,team_department:'BVNK115 | KSNK - Tổ Vệ sinh môi trường',department:'BVNK115 | KSNK - Tổ Vệ sinh môi trường'},
- {id:'t',name:'Nguyễn Thị Thu',unit:'general',active:true,admin:false,team_lead:true,team_department:'BVNK115 | KSNK - Tổ Giám sát',department:'BVNK115 | KSNK - Tổ Giám sát'},
- {id:'p',name:'Phạm Thị Hảo',unit:'general',active:true,admin:false,team_lead:true,team_department:'BVNK115 | KSNK - Tổ Dụng cụ',department:'BVNK115 | KSNK - Tổ Dụng cụ'}
+ {id:'h',name:'Trần Thị Hiếu',unit:'general',active:true,admin:false,team_lead:true,team_department:'BVĐK115 | KSNK - Tổ Vệ sinh môi trường',department:'BVĐK115 | KSNK - Tổ Vệ sinh môi trường'},
+ {id:'t',name:'Nguyễn Thị Thu',unit:'general',active:true,admin:false,team_lead:true,team_department:'BVĐK115 | KSNK - Tổ Giám sát',department:'BVĐK115 | KSNK - Tổ Giám sát'},
+ {id:'p',name:'Phạm Thị Hảo',unit:'general',active:true,admin:false,team_lead:true,team_department:'BVĐK115 | KSNK - Tổ Dụng cụ',department:'BVĐK115 | KSNK - Tổ Dụng cụ'}
 ]
 const records=people.map((person,i)=>({
  row_no:i+1,legacy_id:'OLD-ROW-'+(i+1),data:{'Bộ phận':person.department,'Họ tên':person.name,'Mã VP':'VP-TEAM-'+(i+1)}

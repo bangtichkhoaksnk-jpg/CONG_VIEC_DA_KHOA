@@ -168,7 +168,7 @@ export default function Studio({admin=false,packet,sources,period,canExport,scop
    const now=group(d.rows,f,m),past=group(prior?.[c.source]||[],f,m)
    return [...new Set([...now.keys(),...past.keys()])].map(k=>[names[c.source],d.labels[c.by],k,metric(c,d.labels),now.get(k)??'—',...(prior?[past.get(k)??'—',now.has(k)&&past.has(k)?Number((now.get(k)!-past.get(k)!).toFixed(2)):'—']:[])])
   })
-  const lines=[['KSNK Ngoại khoa 115',scope,period],['Nguồn','Phân theo','Nhóm','Chỉ số','Kỳ này',...(prior?[priorPeriod,'Chênh lệch']:[])],...rows]
+  const lines=[['KSNK Đa khoa 115',scope,period],['Nguồn','Phân theo','Nhóm','Chỉ số','Kỳ này',...(prior?[priorPeriod,'Chênh lệch']:[])],...rows]
   let blob:Blob
   if(type==='xlsx'){
    const {Workbook}=await import('exceljs'),book=new Workbook(),page=book.addWorksheet('KSNK')

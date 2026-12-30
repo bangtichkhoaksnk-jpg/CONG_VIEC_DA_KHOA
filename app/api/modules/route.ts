@@ -1086,7 +1086,7 @@ async function saveModule(req:Request){const user=await actor();if(!user)return 
   if(!workCreateAllowed&&!(workRights?.canSave&&(workRights.owner||workRights.manager||workRights.teamLead)))return NextResponse.json({ok:false,error:'Chỉ người giao việc hoặc quản lý đúng phạm vi được thay đổi người theo dõi.'},{status:403});
   const raw=body.observerIds;if(!Array.isArray(raw)||raw.length>200||raw.some((id:unknown)=>typeof id!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)))return NextResponse.json({ok:false,error:'Danh sách người theo dõi không hợp lệ.'},{status:400});
   const selected=[...new Set<string>(raw)];const directory=await observerDirectory();
-  if(selected.some(id=>!directory.some(p=>p.id===id&&(moduleName!=='reminders'||['Trưởng khoa','Phó khoa','Điều dưỡng trưởng','Tổ trưởng'].includes(p.position)))))return NextResponse.json({ok:false,error:'Người theo dõi phải là nhân sự đang làm việc thuộc KSNK Ngoại khoa.'},{status:403});
+  if(selected.some(id=>!directory.some(p=>p.id===id&&(moduleName!=='reminders'||['Trưởng khoa','Phó khoa','Điều dưỡng trưởng','Tổ trưởng'].includes(p.position)))))return NextResponse.json({ok:false,error:'Người theo dõi phải là nhân sự đang làm việc thuộc KSNK Đa khoa.'},{status:403});
   data['Người theo dõi ID']=selected;
  }
  if(workRights){

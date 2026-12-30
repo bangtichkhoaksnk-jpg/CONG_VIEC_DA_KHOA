@@ -169,7 +169,7 @@ export default function ScreenReportExport({view='combined',remark='',series=[],
    const {default:PptxGenJS}=await import('pptxgenjs')
    const pptx=new PptxGenJS()
    design(pptx,theme)
-   pptx.author='Khoa Kiểm soát nhiễm khuẩn – Bệnh viện Ngoại khoa 115 Nghệ An'
+   pptx.author='Khoa Kiểm soát nhiễm khuẩn – Bệnh viện Đa khoa 115 Nghệ An'
    pptx.subject='Báo cáo theo các mục và bộ lọc đang hiển thị'
    pptx.title='Báo cáo giao ban KSNK – '+formatPeriod(period)
    let pages=0,omitted=0,chartCount=0,photoCount=0

@@ -286,8 +286,8 @@ function Panel({manager,onOpen,sample,alerts}:Props){
  {myToday.slice(0,5).map(x=><button key={x.id} onClick={()=>open(x.id)}><span>{x.title}<small>{[team&&!person?x.dept:'',team&&!person?x.performers?.map(id=>feed.names[id]).filter(Boolean).join(', '):'',fmt(due(x))].filter(Boolean).join(' · ')}</small></span><em data-done={ended(x)}>{x.status||'Mới'}</em></button>)}
  {myToday.length>5&&<button onClick={()=>{select('Việc cần làm');reveal()}}>Xem tất cả {myToday.length} việc →</button>}{!myToday.length&&<p>Chưa có việc hôm nay.</p>}</section>}
  {options.meetings&&<section><h3>Họp hôm nay <b>{meetings.data?.length??'—'}</b></h3><small>{fmt(day)} · Giờ Việt Nam</small>
- {meetings.isError?<p>Chưa tải được lịch họp.</p>:meetings.isPending?<p>Đang tải lịch họp…</p>:!meetings.data.length?<p>Không có cuộc họp hôm nay.</p>:meetings.data.slice(0,5).map((m,i)=><a href="/ngoai-khoa?work=meeting" key={i}><time>{new Date(m.starts).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}</time>{m.title}</a>)}
- <a href="/ngoai-khoa?work=meeting">Mở lịch họp →</a></section>}</div>}
+ {meetings.isError?<p>Chưa tải được lịch họp.</p>:meetings.isPending?<p>Đang tải lịch họp…</p>:!meetings.data.length?<p>Không có cuộc họp hôm nay.</p>:meetings.data.slice(0,5).map((m,i)=><a href="/da-khoa?work=meeting" key={i}><time>{new Date(m.starts).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}</time>{m.title}</a>)}
+ <a href="/da-khoa?work=meeting">Mở lịch họp →</a></section>}</div>}
 
 
 
@@ -318,7 +318,7 @@ function Panel({manager,onOpen,sample,alerts}:Props){
  </div>
 </div>
 {compare.length>0&&<section className="hub-panel"><h3>{compareTeams?'Tiến độ theo bộ phận':'Tiến độ theo nhân viên'}</h3><div className="daily115-counts"><span>Tổng công việc <b>{scope.length}</b></span><span style={{background:'#e5f6ef',color:'#127651'}}>Hoàn thành <b>{phases[0].value}</b></span><span>Quá hạn hiện tại <b>{sets['Quá hạn'].length}</b></span></div>
-<div className="vgrid" style={{gridTemplateColumns:'1fr'}}>{[...compare].sort((a,b)=>sets['Quá hạn'].filter(b.match).length-sets['Quá hạn'].filter(a.match).length).map((g,i)=>{const rows=scope.filter(g.match);return <Meter115 key={i} label={String(g.name).replace(/^BVNK115\s*\|\s*KSNK\s*[-–]\s*/i,'')+' ↗'} n={rows.filter(ended).length} total={rows.length} doing={rows.filter(x=>phase(x)===groups[2]).length} late={sets['Quá hạn'].filter(g.match).length} click={()=>{g.show();select(groups[0]);reveal()}}/>})}</div><small>Thanh biểu thị tỷ lệ hoàn thành trong kỳ. </small>
+<div className="vgrid" style={{gridTemplateColumns:'1fr'}}>{[...compare].sort((a,b)=>sets['Quá hạn'].filter(b.match).length-sets['Quá hạn'].filter(a.match).length).map((g,i)=>{const rows=scope.filter(g.match);return <Meter115 key={i} label={String(g.name).replace(/^BV(?:ĐK|DK|NK)115\s*\|\s*KSNK\s*[-–]\s*/i,'')+' ↗'} n={rows.filter(ended).length} total={rows.length} doing={rows.filter(x=>phase(x)===groups[2]).length} late={sets['Quá hạn'].filter(g.match).length} click={()=>{g.show();select(groups[0]);reveal()}}/>})}</div><small>Thanh biểu thị tỷ lệ hoàn thành trong kỳ. </small>
 <small>Quá hạn tính đến hôm nay, gồm cả kỳ trước.{!compareTeams?' Việc chung được ghi nhận cho từng người tham gia.':''}</small></section>}
 </>}</>}
 {quality}
@@ -328,7 +328,7 @@ function Panel({manager,onOpen,sample,alerts}:Props){
  <details open><summary>Kế hoạch tuần và tháng áp dụng hôm nay · {query.data?result.length:'—'}</summary>
  {!can('plans')?<p>Chưa có quyền xem kế hoạch.</p>:query.isPending?<p>Đang tải kế hoạch…</p>:query.isError?<p>{query.error.message}</p>:!result.length?<p>Không có kế hoạch trong ngày.</p>:result.map((r,i)=><p key={i}><b>{r.content}</b> · {r.owner} · {r.status} · {fmt(r.toDate)}</p>)}</details></>}
  {extra&&extra!=='Hôm nay'&&(query.isPending?<p>Đang tải…</p>:query.isError?<p role="alert">{query.error.message}</p>:<>
- {extra==='Lịch họp'?<a href="/ngoai-khoa?work=meeting">Mở lịch họp · {result.length} cuộc sắp tới</a>:<button onClick={()=>onOpen(moduleKey)}>{extra==='KPI'?(personal?(feed.names[person]||'Cá nhân')+' · '+personal.total+' điểm · '+personal.ranking:'KPI trong phạm vi được xem'):'Hoàn thành '+result.filter(x=>isWorkEnded(x.status||'')).length+'/'+result.length} ↗</button>}
+ {extra==='Lịch họp'?<a href="/da-khoa?work=meeting">Mở lịch họp · {result.length} cuộc sắp tới</a>:<button onClick={()=>onOpen(moduleKey)}>{extra==='KPI'?(personal?(feed.names[person]||'Cá nhân')+' · '+personal.total+' điểm · '+personal.ranking:'KPI trong phạm vi được xem'):'Hoàn thành '+result.filter(x=>isWorkEnded(x.status||'')).length+'/'+result.length} ↗</button>}
  {moduleKey==='plans'&&extra!=='Lịch họp'&&<Meter115 label={'Kế hoạch '+extra.toLowerCase()} n={result.filter(x=>isWorkEnded(x.status||'')).length} total={result.length} doing={result.filter(x=>!isWorkEnded(x.status||'')&&/đang/i.test(x.status)).length} late={result.filter(x=>!isWorkEnded(x.status||'')&&!!date(x.toDate)&&date(x.toDate)<day).length}/>}{moduleKey!=='plans'?<KpiOverview115 rows={result}/>:result.map((r,i)=><p key={i}>{extra==='Lịch họp'?new Date(r.starts).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' · '+r.title:r.content+' · '+r.status}</p>)}</>)}</div>}
 
  {!sample&&<HomeWorkInbox/>}

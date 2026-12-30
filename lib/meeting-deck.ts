@@ -73,7 +73,7 @@ export function drawDeck(ppt:Pptx,pages:Card[][],scope:string,period:string){
   box(0,0,13.333,.045,navy)
   slide.addShape(ppt.ShapeType.ellipse,{x:.21,y:.13,w:.43,h:.43,line:{color:red,width:1.6},fill:{color:white}})
   label('115',.21,.13,.43,.43,12,red,true,'center')
-  label('BỆNH VIỆN NGOẠI KHOA 115 NGHỆ AN',.75,.1,3.65,.26,11,navy,true)
+  label('BỆNH VIỆN ĐA KHOA 115 NGHỆ AN',.75,.1,3.65,.26,11,navy,true)
   label('KHOA KIỂM SOÁT NHIỄM KHUẨN',.75,.36,3.6,.2,9,grey)
   label(cards.every(c=>c.region==='matrix')?'GIÁM SÁT CHUYÊN MÔN':'BÁO CÁO GIAO BAN',4.44,.09,4.6,.47,19,navy,true,'center')
   label(scope,9.1,.09,3.96,.25,11,navy,true,'right')

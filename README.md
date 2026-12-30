@@ -1,6 +1,6 @@
-# Quản lý công việc KSNK · Bệnh viện Ngoại khoa 115 Nghệ An
+# Quản lý công việc KSNK · Bệnh viện Đa khoa 115 Nghệ An
 
-Bản độc lập từ bangtichkhoaksnk-jpg/CONG_VIEC_DA_KHOA tại 38b0d601d3572cba89faaeb6ca30a24c2a39a2d6 (dpl_4ySs8XLsGWdWrSiHpac9s8m1Wpds). Trang chính /ngoai-khoa. Mã nội bộ general được giữ để tương thích với các hàm SQL.
+Bản độc lập từ bangtichkhoaksnk-jpg/CONG_VIEC_DA_KHOA tại 38b0d601d3572cba89faaeb6ca30a24c2a39a2d6 (dpl_4ySs8XLsGWdWrSiHpac9s8m1Wpds). Trang chính /da-khoa. Mã nội bộ general được giữ để tương thích với các hàm SQL.
 
 Chỉ dùng Supabase vnamuqbuwfkeilnlopry. Kiểm tra hiện trạng trước khi cài. Với dự án trống, chạy lần lượt supabase/CAI_DAT.sql, supabase/preview_ngoai.sql và supabase/resource_workspace.sql. Không chạy lại bộ cài trên dữ liệu đang sử dụng.
 

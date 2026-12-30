@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s);
-const units={general:'Bệnh viện Ngoại khoa 115 Nghệ An'};
+const units={general:'Bệnh viện Đa khoa 115 Nghệ An'};
 const embeddedWork=(new URLSearchParams(location.search).has('row')||new URLSearchParams(location.search).has('inline'))&&window.parent!==window;
 if(embeddedWork)document.documentElement.classList.add('work-embed');
 if(new URLSearchParams(location.search).has('chatOnly'))document.documentElement.classList.add('nk-chat-only');
@@ -42,7 +42,7 @@ function login(){
      </svg>
      <span>KSNK <b>115</b></span>
     </div>
-    <div class="signin-title"><small>BỆNH VIỆN NGOẠI KHOA 115 NGHỆ AN</small><h2>Kiểm soát<br>nhiễm khuẩn</h2></div>
+    <div class="signin-title"><small>BỆNH VIỆN ĐA KHOA 115 NGHỆ AN</small><h2>Kiểm soát<br>nhiễm khuẩn</h2></div>
     <svg class="pulse" viewBox="0 0 600 235" fill="none" aria-hidden="true">
      <defs><linearGradient id="wave"><stop stop-color="#6EE7DC" stop-opacity=".15"/><stop offset=".6" stop-color="#A9FFF0"/><stop offset="1" stop-color="#89ede0" stop-opacity=".2"/></linearGradient></defs>
      <path d="M-20 153H121Q134 153 141 145L165 113L191 180L221 36L255 205L284 116L305 153H440Q452 153 459 146L477 125L492 170L507 88L527 188L549 139L561 153H620" stroke="url(#wave)" stroke-width="3.2" stroke-linejoin="round"/>
@@ -77,7 +77,7 @@ async function start(){
  const q=new URLSearchParams(location.search),args=new URLSearchParams();
  if(target)args.set('work',target);
  if(q.has('thread'))args.set('thread',q.get('thread'));
- location.replace('/ngoai-khoa'+(args.size?'?'+args:''));return;
+ location.replace('/da-khoa'+(args.size?'?'+args:''));return;
  }
  if(new URLSearchParams(location.search).has('inline'))document.documentElement.classList.add('nk-inline-task');
  if(new URLSearchParams(location.search).has('detail')){document.documentElement.classList.add('nk-detail-only');document.documentElement.classList.add('nk-inline-task');}
@@ -107,7 +107,7 @@ function dashboard(){
   $('#app').innerHTML='<section class="bar"><h2 id="heading">Trao đổi</h2><div id="actions" class="actions"></div></section><nav id="tabs" hidden></nav><div id="latest" hidden></div><div class="connect-search"><label>Tìm cuộc trao đổi<input id="chatSearch" type="search" placeholder="Gõ tên người hoặc nhóm…"></label><div id="chatFilters"><button data-chatfilter="all">Tất cả</button><button data-chatfilter="unread">Chưa đọc</button><button data-chatfilter="group">Nhóm</button><button data-chatfilter="hidden">Đã ẩn</button></div></div><section id="rows" class="list"></section><div id="pager" class="actions"></div>';
   $('#chatSearch').oninput=e=>{state.chatSearch=e.target.value;paint()};paint();return;
  }
- $('#app').innerHTML='<div class="bar"><div>'+esc(units.general)+'</div><div class="actions"><button id="sound">'+(audio?'Tắt chuông':'Bật chuông')+'</button><select id="soundMode" aria-label="Kiểu chuông">'+options({normal:'Chuông thường',urgent:'Khẩn · lặp đến khi đọc'},localStorage.cxSoundMode||'normal')+'</select><button id="change">Đổi mã</button><button id="logout">Đăng xuất</button></div></div><section class="hero"><h1>'+'Công việc của tôi'+'</h1><p>Xin chào '+esc(a.name)+'. Theo dõi công việc và trao đổi của đơn vị.</p>'+((a.admin||a.legacy_operator)?'<a class="btn" href="/ngoai-khoa">Về trang nghiệp vụ</a>':'')+'</section><nav class="tabs" id="tabs"></nav><section class="bar"><h2 id="heading"></h2><div id="actions" class="actions"></div></section><div id="latest" class="actions" aria-live="polite"></div><section id="rows" class="list"></section><div id="pager" class="actions"></div>';
+ $('#app').innerHTML='<div class="bar"><div>'+esc(units.general)+'</div><div class="actions"><button id="sound">'+(audio?'Tắt chuông':'Bật chuông')+'</button><select id="soundMode" aria-label="Kiểu chuông">'+options({normal:'Chuông thường',urgent:'Khẩn · lặp đến khi đọc'},localStorage.cxSoundMode||'normal')+'</select><button id="change">Đổi mã</button><button id="logout">Đăng xuất</button></div></div><section class="hero"><h1>'+'Công việc của tôi'+'</h1><p>Xin chào '+esc(a.name)+'. Theo dõi công việc và trao đổi của đơn vị.</p>'+((a.admin||a.legacy_operator)?'<a class="btn" href="/da-khoa">Về trang nghiệp vụ</a>':'')+'</section><nav class="tabs" id="tabs"></nav><section class="bar"><h2 id="heading"></h2><div id="actions" class="actions"></div></section><div id="latest" class="actions" aria-live="polite"></div><section id="rows" class="list"></section><div id="pager" class="actions"></div>';
  if($('#scope'))$('#scope').onchange=e=>{state.scope=e.target.value;state.offset=0;dashboard();run(refresh)};
  $('#logout').onclick=()=>run(async()=>{await request('/api/auth',undefined,'DELETE');state.me=null;login()});
  $('#soundMode').onchange=e=>{localStorage.cxSoundMode=e.target.value};
@@ -117,7 +117,7 @@ function dashboard(){
 function tone(){if(!audio||audio.state!=='running')return;const o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);o.frequency.value=650;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.35);o.start();o.stop(audio.currentTime+.36);}
 function tab(k){
  if(utilityFrame&&['all','task','reminder','chat'].includes(k)){
-  window.top.location.assign(k==='all'?'/ngoai-khoa':'/ngoai-khoa?work='+k);return;
+  window.top.location.assign(k==='all'?'/da-khoa':'/da-khoa?work='+k);return;
  }
  state.tab=k;state.rows=[];state.offset=0;state.screen++;paint();run(refresh);}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b&&state.me)tab(b.dataset.tab)});
@@ -154,7 +154,7 @@ function paint(){
  if(k==='admin'){
  $('#actions').innerHTML='<button class="primary" id="new">Cấp tài khoản</button><button id="matrixToggle" type="button">▦ MA TRẬN CẤP QUYỀN</button><button id="roster" type="button">Danh mục nhân viên hiện tại</button>';
  $('#new').onclick=()=>run(directory);$('#roster').onclick=()=>run(directory);
- $('#matrixToggle').onclick=()=>{window.top.location.assign('/ngoai-khoa?work=permissions')};
+ $('#matrixToggle').onclick=()=>{window.top.location.assign('/da-khoa?work=permissions')};
  const query=state.adminSearch||'';
  const list=state.people.filter(x=>(state.scope==='all'||x.unit===state.scope)&&(!query||[x.name,x.username,x.department,x.staff_code].some(value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(query.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()))));
  $('#rows').innerHTML='<label class="admin-search">Tìm nhanh nhân viên<input id="adminSearch" type="search" autocomplete="off" placeholder="Họ tên, mã nhân viên, tên đăng nhập, bộ phận…" value="'+esc(query)+'"></label><small id="adminSearchCount">'+list.length+' / '+state.people.length+' tài khoản</small><div id="adminPeople">'+list.map(x=>'<div class="row"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.pending_login?'Chưa cấp tài khoản':x.username)+' · '+esc(x.department||'')+' · '+(x.admin?'Quản trị viên':x.active?'Đang hoạt động':'Đã khóa')+'</small></div>'+(x.admin?'':'<button data-account="'+x.id+'">Sửa / cấp lại mã</button>')+'</div>').join('')+'</div>';
@@ -307,7 +307,7 @@ async function openThread(id){
  const r=await api('thread',{id});if(state.dialog!==epoch)return;
 
  if(utilityFrame&&['task','reminder'].includes(r.item.kind)){
-  window.top.location.assign('/ngoai-khoa?work='+r.item.kind+'&thread='+encodeURIComponent(id));return;
+  window.top.location.assign('/da-khoa?work='+r.item.kind+'&thread='+encodeURIComponent(id));return;
  }
  state.members=r.members;const t=r.item,isChat=t.kind==='chat',canUpdate=r.writable&&(r.manage||[t.owner_id,...t.performers,...t.observers].includes(state.me.id));
  const shared=canUpdate;
@@ -354,7 +354,7 @@ async function openThread(id){
  if(!isChat&&!chatOnly&&t.source_row){
   const link=document.createElement('a');
   link.className='inline-info';
-  link.href='/ngoai-khoa?work='+t.kind+'&thread='+encodeURIComponent(id);
+  link.href='/da-khoa?work='+t.kind+'&thread='+encodeURIComponent(id);
   link.target='_top';
   link.textContent='Mở phiếu để xin duyệt, phê duyệt và xem lịch sử';
   $('.details.pane')?.append(link);

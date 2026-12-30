@@ -10,7 +10,7 @@ const labels:Record<string,string>={task:'Giao việc',reminder:'Nhắc việc',
 const RING_CHOICE_KEY='ksnk.notification.ring.enabled.v1'
 
 const RING_VOLUME_KEY='ksnk.notification.ring.volume.v1'
-const link=(kind:string,id='')=>'/ngoai-khoa?work='+kind+(id?'&thread='+encodeURIComponent(id):'')
+const link=(kind:string,id='')=>'/da-khoa?work='+kind+(id?'&thread='+encodeURIComponent(id):'')
 async function load(body:object){
  const r=await fetch('/api/connect',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  readPressure(r)
