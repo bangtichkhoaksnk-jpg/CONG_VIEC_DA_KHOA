@@ -1,3 +1,4 @@
+import {migrationPlan} from '../../../../lib/unit-tree';
 import {hospitalDepartment,activeDepartment} from '../../../../lib/department-catalog';
 import {NextResponse} from 'next/server';
 import {actor} from '../../../../lib/auth';
@@ -41,7 +42,7 @@ async function readRows(sheet?:string){
 
 function catalogRow(row:LegacyRow){
  const name=text(row.data['Tên bộ phận']||row.data['Tên']||row.data['Bộ phận']);
- return {row_no:row.row_no,legacy_id:text(row.data['Mã bộ phận'])||row.legacy_id||'',name,status:text(row.data['Trạng thái'])||'Hoạt động',updatedAt:text(row.data['Cập nhật lúc']),previousName:text(row.data['Tên bộ phận trước'])};
+ return {parentNo:Number(row.data['Khoa chủ quản'])||0,row_no:row.row_no,legacy_id:text(row.data['Mã bộ phận'])||row.legacy_id||'',name,status:text(row.data['Trạng thái'])||'Hoạt động',updatedAt:text(row.data['Cập nhật lúc']),previousName:text(row.data['Tên bộ phận trước'])};
 }
 function catalogNames(rows:LegacyRow[]){return rows.map(catalogRow).filter(x=>x.name&&activeStatus(x.status)).map(x=>x.name);}
 function fallbackNames(allRows:LegacyRow[]){
@@ -56,7 +57,7 @@ function publicCatalog(rows:LegacyRow[],staffRows:LegacyRow[]){
  for(const row of staffRows){const key=norm(departmentName(row.data));if(key)refs.set(key,(refs.get(key)||0)+1);}
  const catalog=rows.map(catalogRow).filter(x=>x.name).map(x=>({...x,referenceCount:refs.get(norm(x.name))||0}));
  const known=new Set(catalog.map(x=>norm(x.name)));
- for(const r of staffRows){const name=departmentName(r.data),key=norm(name);if(name&&!known.has(key)){known.add(key);catalog.push({row_no:-r.row_no,legacy_id:'',name,status:'Hoạt động',updatedAt:'',previousName:'',referenceCount:refs.get(key)||0});}}
+ for(const r of staffRows){const name=departmentName(r.data),key=norm(name);if(name&&!known.has(key)){known.add(key);catalog.push({parentNo:0,row_no:-r.row_no,legacy_id:'',name,status:'Hoạt động',updatedAt:'',previousName:'',referenceCount:refs.get(key)||0});}}
  return {catalog,departments:catalog.filter(x=>activeDepartment(x.status)&&(Boolean(x.legacy_id)||hospitalDepartment(x.name))).map(x=>x.name)};
 }
 async function saveCatalog(rowNo:number,data:AnyRecord){
@@ -105,6 +106,24 @@ export async function POST(req:Request){
   const body=(await req.json()) as AnyRecord;const action=text(body.action);const [catalogRows,allRows]=await Promise.all([readRows(SHEET),readRows(action==='edit'||action==='delete'?undefined:'DM_NHANVIEN')]);
   const seeded=action==='add'||action==='edit'||action==='pause'||action==='delete'?await ensureCatalog(allRows,catalogRows):catalogRows;
   const existing=seeded.map(catalogRow);const now=new Date().toISOString();
+  if(action==='attachKsnk'){
+   if(!Array.isArray(body.teams)||!body.parent)throw Error('Thiếu thông tin khoa hoặc tổ.')
+   const active=existing.filter(r=>activeStatus(r.status))
+   const parent=Number(body.parent.row_no)
+   const chosen=migrationPlan(active,parent,body.teams.map((r:AnyRecord)=>Number(r.row_no)))
+   if(active.find(r=>r.row_no===parent)?.name!==body.parent.name||
+      chosen.some((r,i)=>r.name!==body.teams[i].name||existing.some(c=>c.parentNo===r.row_no)))
+    throw Error('Danh mục đã thay đổi hoặc có tổ con. Vui lòng kiểm tra lại.')
+   const updates=chosen.filter(r=>!r.parentNo).map(r=>{
+    const src=catalogRows.find(c=>c.row_no===r.row_no)!
+    return {...src,data:{...src.data,'Khoa chủ quản':parent,'Cập nhật lúc':now}}
+   })
+   if(updates.length){
+    const {error}=await db().from('nk_legacy_rows').upsert(updates,{onConflict:'sheet_name,row_no'})
+    if(error)throw Error('Không lưu được liên kết 4 tổ. Vui lòng tải lại.')
+   }
+   return NextResponse.json({ok:true,message:'Đã liên kết 4 tổ với khoa KSNK. Mã tổ, nhân viên và lịch sử được giữ nguyên.'})
+  }
   if(action==='registerReport'){
    const name=validName(body.name);
    if(!hospitalDepartment(name)||!allRows.some(r=>r.sheet_name==='DM_NHANVIEN'&&same(departmentName(r.data),name)))throw Error('Kiểm tra tên bộ phận trong danh sách nhân viên.');
@@ -123,8 +142,12 @@ export async function POST(req:Request){
   if(action==='add'){
    const name=validName(body.name);const active=existing.find(x=>activeStatus(x.status)&&same(x.name,name));if(active)throw new Error(`Bộ phận "${name}" đã tồn tại.`);
    const reusable=existing.find(x=>!activeStatus(x.status)&&same(x.name,name));
+   const parentNo=Number(body.parentNo||reusable?.parentNo||0)
+   if(parentNo&&(!existing.some(p=>p.row_no===parentNo&&!p.parentNo&&activeStatus(p.status))||
+      reusable&&(reusable.row_no===parentNo||reusable.parentNo!==parentNo||existing.some(c=>c.parentNo===reusable.row_no))))
+     throw Error('Khoa chủ quản không hợp lệ hoặc tên tổ đã có trong danh mục cũ.')
    const rowNo=reusable?.row_no||Math.max(0,...existing.map(x=>x.row_no))+1;
-   const entry={...(reusable?catalogRows.find(x=>x.row_no===rowNo)?.data||{}:{}),'Mã bộ phận':reusable?.legacy_id||`BP${String(rowNo).padStart(3,'0')}`,'Tên bộ phận':name,'Trạng thái':'Hoạt động','Cập nhật lúc':now,'Xóa lúc':''};
+   const entry={...(reusable?catalogRows.find(x=>x.row_no===rowNo)?.data||{}:{}),'Mã bộ phận':reusable?.legacy_id||`BP${String(rowNo).padStart(3,'0')}`,'Tên bộ phận':name,'Trạng thái':'Hoạt động','Cập nhật lúc':now,'Xóa lúc':'','Khoa chủ quản':parentNo};
    if(reusable)await saveCatalog(rowNo,entry);
    else {
     const {error}=await db().from('nk_legacy_rows').insert({sheet_name:SHEET,row_no:rowNo,legacy_id:entry['Mã bộ phận'],data:entry});
@@ -141,6 +164,10 @@ export async function POST(req:Request){
    const source=seeded.find(x=>x.row_no===row.row_no)?.data||{};
    await saveCatalog(row.row_no,{...source,'Mã bộ phận':row.legacy_id||`BP${String(row.row_no).padStart(3,'0')}`,'Tên mẫu báo cáo gốc':source['Tên mẫu báo cáo gốc']||source['Tên bộ phận trước']||oldName,'Tên bộ phận':newName,'Tên bộ phận trước':oldName,'Trạng thái':'Hoạt động','Cập nhật lúc':now});
    return NextResponse.json({ok:true,message:`Đã sửa tên bộ phận từ "${oldName}" thành "${newName}".`,updatedReferences:changed});
+  }
+  if(action==='pause'||action==='delete'){
+   const target=existing.find(r=>same(r.name,body.name)&&activeStatus(r.status))
+   if(target&&existing.some(r=>r.parentNo===target.row_no&&activeStatus(r.status)))throw Error('Khoa còn tổ đang hoạt động.')
   }
   if(action==='pause'){
    const name=validName(body.name);
