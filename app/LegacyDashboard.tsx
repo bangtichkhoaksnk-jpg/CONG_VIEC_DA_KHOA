@@ -1,4 +1,5 @@
 'use client';
+import Retention from './Retention'
 import {StaffUnit,UnitReport} from './UnitStructure';
 import {Controls,FormSettings,Graph,Monitor} from './Monitor115'
 import {initial as defaultMonitor,summarize,groups as monitorGroups,areaChoice,chartData,metrics,perForm,value as pointValue,type Choice} from '../lib/monitor115'
@@ -430,7 +431,7 @@ export default function Home({initialModule=null,admin=false,matrixAccess=false,
   }catch(reason){setModalError(reason instanceof Error?reason.message:'Không tải được chi tiết đã cập nhật.');}
  }} onLeaveEdit={editLeaveEntry} onLeaveRemove={removeLeaveEntry}/>;
  const activeAlerts=homeAlerts.filter(a=>actionable(a,dismissedAlertKeys))
- const moduleScreen=active&&<ModuleScreen key={active} onReportApply={next=>{setFilters(prev=>({...prev,...next}));setRefresh(v=>v+1)}} editor={null} editorKind={modal?.module==='reminders'?'reminders':'tasks'} initialReminder={initialReminder} manager={manager} module={active} payload={payload} loading={loading} error={error} filters={filters} managerFilter={filters.manager} setFilter={setFilter} departments={departments} staffNames={staffNames} onReset={resetFilters} onCreate={()=>openCreate(active)} onCreateChecklist={(formCode?:string)=>openCreate('checklists',formCode?{formCode}: {})} onCreateReminder={()=>openCreate('reminders')} onCreateError={()=>openCreate('violationError')} onCreateForm={()=>openCreate('checklistForm')} onCreateCriterion={()=>openCreate('checklistCriterion')} onCreateFeedback={()=>openCreate('feedback')} onCreateRule={()=>openCreate('rule')} onEdit={(row:AnyRecord)=>openEdit((row.__module||active) as FormModule,row)} onRemove={(row:AnyRecord)=>remove((row.__module||active) as FormModule,row)} onPlanAction={planAction} onInline={inlineUpdate} onOpenAlert={openAlert} onReadAlert={(alert,read)=>void markAlertRead(alert,read)} onReadAlertBusyKey={alertActionKey} onDismissAlert={dismissAlert} dismissedAlertKeys={dismissedAlertKeys} onFilterManager={filterAlertManager} onBack={()=>{setPendingAlert(null);setActive(null);setMenuOpen(true)}} onToggleDaily={(row,daily)=>toggleReminder(row,daily)} onReload={()=>setRefresh(x=>x+1)}/>;
+ const moduleScreen=active&&<ModuleScreen admin={admin} key={active} onReportApply={next=>{setFilters(prev=>({...prev,...next}));setRefresh(v=>v+1)}} editor={null} editorKind={modal?.module==='reminders'?'reminders':'tasks'} initialReminder={initialReminder} manager={manager} module={active} payload={payload} loading={loading} error={error} filters={filters} managerFilter={filters.manager} setFilter={setFilter} departments={departments} staffNames={staffNames} onReset={resetFilters} onCreate={()=>openCreate(active)} onCreateChecklist={(formCode?:string)=>openCreate('checklists',formCode?{formCode}: {})} onCreateReminder={()=>openCreate('reminders')} onCreateError={()=>openCreate('violationError')} onCreateForm={()=>openCreate('checklistForm')} onCreateCriterion={()=>openCreate('checklistCriterion')} onCreateFeedback={()=>openCreate('feedback')} onCreateRule={()=>openCreate('rule')} onEdit={(row:AnyRecord)=>openEdit((row.__module||active) as FormModule,row)} onRemove={(row:AnyRecord)=>remove((row.__module||active) as FormModule,row)} onPlanAction={planAction} onInline={inlineUpdate} onOpenAlert={openAlert} onReadAlert={(alert,read)=>void markAlertRead(alert,read)} onReadAlertBusyKey={alertActionKey} onDismissAlert={dismissAlert} dismissedAlertKeys={dismissedAlertKeys} onFilterManager={filterAlertManager} onBack={()=>{setPendingAlert(null);setActive(null);setMenuOpen(true)}} onToggleDaily={(row,daily)=>toggleReminder(row,daily)} onReload={()=>setRefresh(x=>x+1)}/>;
  return <div className={'app-shell '+(menuOpen?'menu-is-open':'menu-is-closed')+(['tasks','reminders'].includes(active||'')?' work-screen-fluid':active===null?' home-screen-fluid':'')}>{workOpenError&&<div className="nk-work-open-error" role="alert"><span>{workOpenError}</span><button type="button" onClick={()=>setWorkOpenError('')} aria-label="Đóng thông báo lỗi">✕</button></div>}<Navigation menu={menu.filter(m=>manager||m.key!=='settings')} settings={appSettings} name={creatorName}
    connected={health===null?null:Boolean(health.ok&&health.supabaseDatabaseReachable)}
    unread={active===null&&alertReady&&!homeAlertError?activeAlerts.filter(x=>!x.isRead).length:undefined} active={active} open={menuOpen} toggle={setMenuOpen} admin={admin}
@@ -529,7 +530,7 @@ function QuickPreview({module,rows,choose}:{module:string;rows:AnyRecord[];choos
   {open&&<Explorer module={module} rows={rows} choose={choose} compact/>}
  </details>
 }
-function ConfigPanel(){
+function ConfigPanel({admin}:{admin:boolean}){
  const [index,set]=useState(0)
  const settings=[
   ['Đường link báo cáo',DynamicSettings,'Báo cáo'],
@@ -539,7 +540,8 @@ function ConfigPanel(){
   ['Tên đơn vị và logo',GeneralSettings,'Giao diện'],
   ['Thanh điều hướng',MenuSettings,''],
   ['Mật khẩu',PasswordSettings,'Hệ thống'],
-  ['Cảnh báo CPU',CpuSettings,'']
+  ['Cảnh báo CPU',CpuSettings,''],
+  ...(admin?[[ 'Quản lý dữ liệu',Retention,'Quản trị'] as const]:[])
  ] as const
  const Active=settings[index][1]
  return <div className="config-grid"><nav className="config-nav" aria-label="Nhóm cài đặt">{settings.map(([label,,group],i)=><div key={label}>{group&&<small>{group}</small>}<button type="button" aria-pressed={index===i} onClick={()=>set(i)}>{label}</button></div>)}</nav><div className="config-body"><Active/></div></div>
@@ -576,11 +578,11 @@ function Explorer({module,rows,choose,compact=false}:{compact?:boolean;module:st
  </section>
 }
 
-function ModuleScreen({onReportApply,editor,editorKind,initialReminder,manager,module,payload,loading,error,filters,managerFilter,setFilter,departments,staffNames,onReset,onCreate,onCreateChecklist,onCreateReminder,onCreateError,onCreateForm,onCreateCriterion,onCreateFeedback,onCreateRule,onEdit,onRemove,onPlanAction,onInline,onOpenAlert,onReadAlert,onReadAlertBusyKey,onDismissAlert,dismissedAlertKeys,onFilterManager,onBack,onToggleDaily,onReload}:{onReportApply:(next:AnyRecord)=>void;editor:React.ReactNode;editorKind:string;initialReminder:boolean;manager:boolean;module:MainModule;payload:AnyRecord;loading:boolean;error:string;filters:AnyRecord;managerFilter?:string;setFilter:(key:string,value:any)=>void;departments:string[];staffNames:string[];onReset:()=>void;onCreate:()=>void;onCreateChecklist:(formCode?:string)=>void;onCreateReminder:()=>void;onCreateError:()=>void;onCreateForm:()=>void;onCreateCriterion:()=>void;onCreateFeedback:()=>void;onCreateRule:()=>void;onEdit:(row:AnyRecord)=>void;onRemove:(row:AnyRecord)=>void;onPlanAction:(op:string,row:AnyRecord)=>void;onInline:(body:AnyRecord)=>void;onOpenAlert:(alert:AnyRecord)=>void;onReadAlert:(alert:AnyRecord,read?:boolean)=>void;onReadAlertBusyKey?:string;onDismissAlert:(alert:AnyRecord)=>void;dismissedAlertKeys:string[];onFilterManager:(managerName:string)=>void;onBack:()=>void;onToggleDaily:(row:AnyRecord,daily:boolean)=>void;onReload:()=>void}){
+function ModuleScreen({admin,onReportApply,editor,editorKind,initialReminder,manager,module,payload,loading,error,filters,managerFilter,setFilter,departments,staffNames,onReset,onCreate,onCreateChecklist,onCreateReminder,onCreateError,onCreateForm,onCreateCriterion,onCreateFeedback,onCreateRule,onEdit,onRemove,onPlanAction,onInline,onOpenAlert,onReadAlert,onReadAlertBusyKey,onDismissAlert,dismissedAlertKeys,onFilterManager,onBack,onToggleDaily,onReload}:{admin:boolean;onReportApply:(next:AnyRecord)=>void;editor:React.ReactNode;editorKind:string;initialReminder:boolean;manager:boolean;module:MainModule;payload:AnyRecord;loading:boolean;error:string;filters:AnyRecord;managerFilter?:string;setFilter:(key:string,value:any)=>void;departments:string[];staffNames:string[];onReset:()=>void;onCreate:()=>void;onCreateChecklist:(formCode?:string)=>void;onCreateReminder:()=>void;onCreateError:()=>void;onCreateForm:()=>void;onCreateCriterion:()=>void;onCreateFeedback:()=>void;onCreateRule:()=>void;onEdit:(row:AnyRecord)=>void;onRemove:(row:AnyRecord)=>void;onPlanAction:(op:string,row:AnyRecord)=>void;onInline:(body:AnyRecord)=>void;onOpenAlert:(alert:AnyRecord)=>void;onReadAlert:(alert:AnyRecord,read?:boolean)=>void;onReadAlertBusyKey?:string;onDismissAlert:(alert:AnyRecord)=>void;dismissedAlertKeys:string[];onFilterManager:(managerName:string)=>void;onBack:()=>void;onToggleDaily:(row:AnyRecord,daily:boolean)=>void;onReload:()=>void}){
  const [mode,switchMode]=useState('overview')
  const[taskLayout,setTaskLayout]=useState<TaskLayout>('list');
  const[taskArea,setTaskArea]=useState<'tasks'|'reminders'>(initialReminder?'reminders':'tasks');
- if(module==='settings')return <main><div className="module-toolbar"><h2>Cài đặt hệ thống</h2></div><section className="content-shell"><ConfigPanel/></section></main>;
+ if(module==='settings')return <main><div className="module-toolbar"><h2>Cài đặt hệ thống</h2></div><section className="content-shell"><ConfigPanel admin={admin}/></section></main>;
  if(module==='reports')return <main><section className="content-shell">
   {!loading&&!error&&<UnitReport key={[filters.from,filters.to,filters.department].join('|')} units={payload.unitTree} from={filters.from} to={filters.to}/>}
   <ScriptReportsView mode={mode} payload={payload} requestedScope={reportScopeKey(filters.department,filters.person)} onCreate={onCreate} onEdit={onEdit} onRemove={onRemove} onInline={onInline}

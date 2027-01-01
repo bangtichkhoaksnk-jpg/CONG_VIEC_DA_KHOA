@@ -1,0 +1,33 @@
+.box{min-width:0;margin:16px auto;background:white;border:1px solid #d6e4f1;border-radius:16px;overflow:hidden;color:#162e4d;font:14px/1.55 system-ui,sans-serif}
+.box header,.row,.box nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.box header{background:#103560;color:white;padding:20px;justify-content:space-between}
+.box header h2{color:white;font-size:23px;margin:2px 0}
+.box header small{color:#9dd6ff;letter-spacing:2px;font-weight:700}
+.box nav{padding:12px;background:#edf5fc;position:static;width:auto;height:auto}
+.box fieldset{margin:0;border:0;min-width:0;padding:16px}
+.box button,.box select,.box input:not([type=checkbox]){font:inherit;border:1px solid #bcd0e4;background:white;color:#16416c;padding:8px 12px;border-radius:8px;max-width:100%;min-height:38px}
+.box button{cursor:pointer;font-weight:600}
+.box button:hover{border-color:#1265b8}
+.box button:disabled{opacity:.46;cursor:not-allowed}
+.box button[aria-pressed=true],.box .primary{background:#105da9;color:white;border-color:#105da9}
+.box .danger{background:#ad2533;border-color:#ad2533;color:white}
+.box p{margin:14px 0;color:#425971}
+.box p[role=alert],.box .notice,.box [aria-live] p{padding:12px 16px;background:#eef7ff;margin:10px;color:#105da9;border-radius:8px}
+.box p[role=alert]{background:#fff1ef;color:#a62324}
+.cards,.fields,.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-block:15px}
+.fields label{display:grid;gap:5px;min-width:0;font-weight:600}
+.groups label,.verify,.row span{background:#f1f6fc;border-radius:8px;padding:8px}
+.box input[type=checkbox]{width:17px;height:17px;vertical-align:middle;margin-right:7px;accent-color:#1265b8}
+.box article{padding:16px;border:1px solid #d9e5f1;border-radius:12px;margin:8px 0}
+.cards strong{display:block;font-size:26px;margin:8px 0}
+.cards small{font-size:14px;color:#425971}
+.track{height:7px;border-radius:6px;background:#e5edf5;overflow:hidden;margin-bottom:8px}
+.track div{height:100%}
+.box details,.verify{display:block;margin:12px 0}
+.box summary{cursor:pointer;color:#0755a3}
+.table{overflow:auto;max-height:470px;margin-block:16px}
+.table table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}
+.table th,.table td{padding:10px;border-bottom:1px solid #dce8f4;white-space:normal;min-width:85px;max-width:300px;overflow-wrap:anywhere;text-align:left}
+.table th{position:sticky;top:0;background:#eaf2fc;color:#123d68;z-index:1}
+.table tr:hover{background:#f2f8ff}
+@media(max-width:600px){.box fieldset{padding:10px}.box nav button{flex:1 1 42%;font-size:13px}.box header h2{font-size:19px}}
