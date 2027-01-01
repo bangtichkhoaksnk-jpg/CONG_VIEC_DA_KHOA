@@ -561,7 +561,27 @@ export async function GET(req:Request){
 
  return measured(()=>getModule(req));
 }
-async function getModule(req:Request){const viewer=await actor();if(!viewer)return NextResponse.json({ok:false,error:'Chưa đăng nhập'},{status:401});try{const url=new URL(req.url);const moduleName=text(url.searchParams.get('module'))||'tasks';
+type UnitViewer=NonNullable<Awaited<ReturnType<typeof actor>>>
+async function activeUnits(){
+ return (await readSheet(S.departments,true)).filter(r=>activeDepartment(r.data['Trạng thái'])).map(r=>({
+  id:r.row_no,name:pick(r.data,['Tên bộ phận','Tên','Bộ phận']),parent:Number(r.data['Khoa chủ quản'])||0
+ })).filter(r=>r.name)
+}
+async function expandUnitScope(user:UnitViewer){
+ if(!user.team_lead||!user.work_role_reviewed||!user.work_view||!user.staff_code||user.position_policy==='deputy')return
+ const dept=text(user.team_department||user.department)
+ if(!dept||!same(dept,user.department))return
+ const units=await activeUnits()
+ const roots=units.filter(r=>!r.parent&&same(r.name,dept))
+ if(roots.length!==1)return
+ const children=units.filter(r=>r.parent===roots[0].id)
+ if(!children.length)return
+ const linked=getStaff(await readSheet(S.staff,true)).filter(s=>same(s.id,user.staff_code))
+ if(linked.length!==1||!same(linked[0].department,dept)||staffEmploymentStatus(linked[0].status)!=='Đang làm việc')return
+ if(['Trưởng khoa','Trưởng phòng','Điều dưỡng trưởng'].includes(staffPosition(linked[0].position)))
+  user.verifiedChildren=children.map(c=>c.name)
+}
+async function getModule(req:Request){const viewer=await actor();if(!viewer)return NextResponse.json({ok:false,error:'Chưa đăng nhập'},{status:401});try{await expandUnitScope(viewer);const url=new URL(req.url);const moduleName=text(url.searchParams.get('module'))||'tasks';
  if(url.searchParams.has('workThread')){
  const id=url.searchParams.get('workThread');const access=await db().rpc('nk_check_work',{who:viewer.id,work_id:id});if(access.error||!access.data)return NextResponse.json({ok:false},{status:403});const {data:t,error}=await db().from('cx_threads').select('source_row,kind').eq('id',id).eq('units','{general}').maybeSingle();if(error)throw error;
  if(!t||!['task','reminder'].includes(t.kind))return NextResponse.json({ok:false},{status:404});
@@ -601,12 +621,29 @@ async function getModule(req:Request){const viewer=await actor();if(!viewer)retu
  const viewScope=viewFeature?scopeFor(viewFeature,'view'):null;
  if(viewFeature&&viewScope==='none')return NextResponse.json({ok:false,error:'Chưa được cấp quyền xem phân hệ.'},{status:403});
  const fullAccess=viewer.admin||(viewer.legacy_operator&&viewer.work_view)||viewScope==='hospital';
+ if(moduleName==='reports'&&url.searchParams.get('unitSummary')==='1'){
+  if(!fullAccess&&viewScope!=='team')return NextResponse.json({ok:false},{status:403})
+  const units=await activeUnits()
+  const f=parseFilters(url)
+  const root=units.find(r=>!r.parent&&same(r.name,f.department))
+  if(!root||(!fullAccess&&!managesDepartment(viewer,root.name)))return NextResponse.json({ok:false},{status:403})
+  const group=units.filter(r=>r.id===root.id||r.parent===root.id)
+  if(group.some(r=>!fullAccess&&!managesDepartment(viewer,r.name)))return NextResponse.json({ok:false},{status:403})
+  const rows=[]
+  for(const r of group){
+   const report:AnyRecord=await readModule('reports',{...f,department:r.name},permissions,viewer.id)
+   const item=(report.rows||[]).find((x:AnyRecord)=>same(x.department,r.name))
+   if(!item)return NextResponse.json({ok:false,error:'Thiếu số liệu '+r.name},{status:409})
+   rows.push({department:r.name,tasks:num(item.taskCount),done:num(item.completedTasks),late:num(item.overdueTasks),checks:num(item.checklistCount),errors:num(item.violationCount),plans:num(item.planCount)})
+  }
+  return NextResponse.json({ok:true,rows},{headers:{'Cache-Control':'private,no-store'}})
+ }
  if(!fullAccess){
   const allowed=['tasks','reminders','violations','plans','checklists','reports','staff','alerts','kpi'];
   if(!allowed.includes(moduleName))return NextResponse.json({ok:false,error:'Phân hệ ngoài phạm vi tài khoản.'},{status:403});
   const f=parseFilters(url);
-  const selectable=viewScope==='team'&&viewer.position_policy==='deputy'?managedDepartments(viewer):[text(viewer.team_lead?(viewer.team_department||viewer.department):viewer.department)];
-  if(viewer.position_policy==='deputy'&&viewScope==='team'&&f.department&&!selectable.some(d=>same(d,f.department)))return NextResponse.json({ok:false,error:'Bộ phận ngoài phạm vi.'},{status:403});
+  const selectable=viewScope==='team'&&(viewer.position_policy==='deputy'||viewer.verifiedChildren)?managedDepartments(viewer):[text(viewer.team_lead?(viewer.team_department||viewer.department):viewer.department)];
+  if((viewer.position_policy==='deputy'||viewer.verifiedChildren)&&viewScope==='team'&&f.department&&!selectable.some(d=>same(d,f.department)))return NextResponse.json({ok:false,error:'Bộ phận ngoài phạm vi.'},{status:403});
   const department=selectable.find(d=>same(d,f.department))||selectable[0]||'';
   if(!department)return NextResponse.json({ok:false,error:'Tài khoản chưa có bộ phận được xác thực.'},{status:403});
   const allStaff=getStaff(await readSheet(S.staff,true));
@@ -685,6 +722,7 @@ async function getModule(req:Request){const viewer=await actor();if(!viewer)retu
     safe.percentConfig=(result.percentConfig||[]).filter((x:AnyRecord)=>codes.has(norm(x.formCode)));
     safe.scoring=safe.percentConfig;
   }
+  if(['reports','staff'].includes(moduleName)&&teamScope)safe.unitTree=(await activeUnits()).filter(r=>selectable.some(d=>same(d,r.name)))
   if(moduleName==='reports'){
     safe.canExport=(scopeFor('reports','export'))!=='none';
     safe.snapshots=[];
@@ -742,6 +780,7 @@ async function getModule(req:Request){const viewer=await actor();if(!viewer)retu
   result.canDeleteChecklist=(scopeFor('checklists','delete'))!=='none';
   result.canScore=result.canCreateChecklist||result.canEditChecklist;
  }
+ if(['staff','reports'].includes(moduleName))result.unitTree=(await activeUnits()).filter(r=>result.departments?.some((d:string)=>same(d,r.name)))
  if(['tasks','reminders'].includes(moduleName)){await attachWorkDeleteRights(viewer,result);await attachWorkObservers(viewer,result,moduleName as 'tasks'|'reminders');}
  return NextResponse.json({ok:true,module:moduleName,...compactHome(result)},{headers:{'Cache-Control':'private, no-store'}});}catch(error){console.error('[modules:get]',error);return NextResponse.json({ok:false,error:'Không tải được dữ liệu phân hệ',detail:error instanceof Error?error.message:'Lỗi Supabase'},{status:503});}}
 
@@ -811,7 +850,7 @@ async function getWorkEditRights(user:NonNullable<Awaited<ReturnType<typeof acto
 }
 
 export async function POST(req:Request){return measured(()=>saveModule(req))}
-async function saveModule(req:Request){const user=await actor();if(!user)return NextResponse.json({ok:false,error:'Chưa đăng nhập'},{status:401});try{const body=(await req.json()) as AnyRecord;const moduleName=text(body.module);const op=text(body.op)||'save';
+async function saveModule(req:Request){const user=await actor();if(!user)return NextResponse.json({ok:false,error:'Chưa đăng nhập'},{status:401});try{await expandUnitScope(user);const body=(await req.json()) as AnyRecord;const moduleName=text(body.module);const op=text(body.op)||'save';
  if(['tasks','reminders'].includes(moduleName)&&op==='delete'){
   if(req.headers.get('origin')!==new URL(req.url).origin)return NextResponse.json({ok:false,error:'Nguồn yêu cầu không hợp lệ.'},{status:403});
   const rowNo=Number(body.row_no);if(!Number.isSafeInteger(rowNo)||rowNo<=0)return NextResponse.json({ok:false,error:'Thiếu mã tác vụ.'},{status:400});

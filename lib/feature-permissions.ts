@@ -153,12 +153,12 @@ export async function featureMatrix(person:Person){
 export async function featureScope(person:Person,feature:Feature,action:Action):Promise<Scope>{
  return (await featureMatrix(person))[feature]?.[action]??'none'
 }
-export function managedDepartments(person:Pick<Person,'position_policy'|'team_department'|'department'|'managed_departments'>):string[]{
+export function managedDepartments(person:Pick<Person,'position_policy'|'team_department'|'department'|'managed_departments'|'verifiedChildren'>):string[]{
  const fallback=String(person.team_department||person.department||'').trim();
- const values=person.position_policy==='deputy'&&Array.isArray(person.managed_departments)&&person.managed_departments.length>0&&normalized(person.managed_departments[0])===normalized(fallback)?person.managed_departments:[fallback];
+ const values=person.position_policy==='deputy'&&Array.isArray(person.managed_departments)&&person.managed_departments.length>0&&normalized(person.managed_departments[0])===normalized(fallback)?person.managed_departments:[fallback,...(person.verifiedChildren||[])];
  return [...new Map(values.filter(v=>typeof v==='string'&&normalized(v)).map(v=>[normalized(v),v.trim()])).values()];
 }
-export function managesDepartment(person:Pick<Person,'position_policy'|'team_department'|'department'|'managed_departments'>,department:unknown):boolean{
+export function managesDepartment(person:Pick<Person,'position_policy'|'team_department'|'department'|'managed_departments'|'verifiedChildren'>,department:unknown):boolean{
  return Boolean(normalized(department)&&managedDepartments(person).some(d=>normalized(d)===normalized(department)));
 }
 export function inFeatureScope(person:Person,scope:Scope,department?:unknown,staffId?:unknown,staffName?:unknown):boolean{
