@@ -5,10 +5,10 @@ export function foldUnit(s:string){
  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()
 }
 export function isKsnk(name:string){
- return /^(khoa )?(ksnk|kiem soat nhiem khuan)$/.test(foldUnit(name))
+ return /^(khoa )?(ksnk|kiem soat nhiem khuan)( da khoa)?$/.test(foldUnit(name))
 }
 export function teamIndex(name:string){
- const v=foldUnit(name).replace(/^(khoa )?ksnk /,'').replace(/^(to|bo phan) /,'').replace(/ ksnk$/,'')
+ const v=foldUnit(name).replace(/^(khoa )?ksnk (nk ?115 )?/,'').replace(/^(to|bo phan) /,'').replace(/ ksnk$/,'')
  return [/^giam sat$/, /^(xu ly )?dung cu( cssd)?$|^cssd$/, /^(do vai|giat la|do vai giat la)$/, /^(vsmt|ve sinh moi truong)$/].findIndex(r=>r.test(v))
 }
 export function migrationPlan(rows:UnitNode[],parent:number,ids:number[]){
